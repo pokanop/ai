@@ -6,7 +6,7 @@ First of all, thank you for considering contributing to this repository! It's pe
 
 ### 1. Adding Prompts
 Share your best-performing prompts for any AI platform.
-- **Images**: Midjourney, DALL-E 3, Stable Diffusion, etc.
+- **Images**: Nano Banana 2, ChatGPT, Midjourney, Stable Diffusion, etc.
 - **Videos**: Veo, Runway, Pika, Sora, etc.
 - **Audio**: Music, Voice, Sound Effects.
 - **Text**: Creative writing, Technical, Marketing, etc.
