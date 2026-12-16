@@ -50,7 +50,7 @@ Plenty of collections offer prompts or agent skills. This one is built on three 
 | **[Video prompts](prompts/videos/)** | Shot-by-shot prompts with camera moves, timing and native audio cues, each with a generated clip | Veo 3.1 · Sora 2 · Runway · Kling · Pika |
 | **[Audio prompts](prompts/audio/)** | Songs, scores, voiceover, character voices and sound effects, each with a recording | Suno · Udio · ElevenLabs |
 | **[Text prompts](prompts/text/)** | System prompts, creative writing, technical documentation, marketing copy, research and summarisation templates, plus a prompt-engineering guide | Claude · ChatGPT · Gemini · open models |
-| **[Agent skills](skills/)** | A software-delivery workflow for coding agents — idea to PRD, design, tasks, code, review and release — that leaves reviewable files behind | Claude Code · Cursor · Windsurf · GitHub Copilot · and more |
+| **[Agent skills](skills/)** | A software-delivery workflow for coding agents — idea to PRD, design, tasks, code, review and release — that leaves reviewable files behind | Claude Code · Codex · Cursor · Devin |
 
 Every prompt uses `[PLACEHOLDERS]` you swap for your own subject, and each library's README opens with a platform guide explaining how the same prompt adapts to each model.
 
@@ -147,7 +147,7 @@ Detailed instructions and guidance for the agent...
 npx skills add pokanop/ai
 ```
 
-Supported by: Claude Code, Cursor, Windsurf, OpenCode, GitHub Copilot, OpenHands, and more.
+Supported by: Claude Code, Codex, Cursor, Devin, and [70+ other agents](https://github.com/vercel-labs/skills#supported-agents).
 
 See the [Agent Skills Specification](https://agentskills.io/specification) for the complete format reference.
 

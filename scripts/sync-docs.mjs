@@ -913,10 +913,9 @@ function generateHomeMdx(readme, counts) {
 
   // README prose, minus the GitHub-only presentation.
   let body = readme;
-  body = body.replace(/^\s*<div align="center">[\s\S]*?<\/div>\s*(?:---\s*)?/, '');   // logo, banner, badges
+  body = body.replace(/^\s*<div align="center">[\s\S]*?<\/div>\s*(?:---\s*)?/, '');   // logo, badges
   body = body.replace(/^# .+\n/, '');
-  body = body.replace(/## What's Inside\n[\s\S]*?(?=\n## )/, '');                      // HTML feature table
-  body = body.replace(/^\s*<img src="assets\/(?:logo|hero-banner|features-icons|icon-[a-z]+)\.svg"[^>]*>\s*$/gm, '');
+  body = body.replace(/## What's Inside\n[\s\S]*?(?=\n## )/, '');                      // feature table
   body = body.replace(/^\s*<\/?div[^>]*>\s*$/gm, '');
   body = body.replace(/(?:^---\s*\n\s*)+/, '');                                         // leading rule
   body = body.replace(/\n{3,}/g, '\n\n');
