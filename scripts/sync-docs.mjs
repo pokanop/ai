@@ -1436,19 +1436,6 @@ function generateExampleMdx(content, dirPath, slug) {
   return lines.join('\n');
 }
 
-function generatePlaceholderMdx(title, description) {
-  return `---
-title: "${title}"
----
-
-${description}
-
-:::note
-This section is coming soon. Check back for updates!
-:::
-`;
-}
-
 // ─── Main Pipeline ────────────────────────────────────────────────────────
 
 function main() {
@@ -1546,10 +1533,10 @@ function main() {
   // ── 3. Video/Audio/Text Prompts ─────────────────────────────────────
   console.log('  📋 Generating video/audio/text prompt pages...');
 
-  for (const [type, title, desc] of [
-    ['videos', 'Video Prompts', 'Master prompts for Veo, Runway Gen-3, Pika Labs, Sora, and more. Video prompt styles will be added here with platform-specific variations and motion control techniques.'],
-    ['audio', 'Audio Prompts', 'Prompts for music generation, voice synthesis, sound effects, and podcast content. Audio prompt styles will be added here with platform-specific variations for Suno, Udio, ElevenLabs, and more.'],
-    ['text', 'Text Prompts', 'Expert prompts for creative writing, technical documentation, marketing copy, and research synthesis. Text prompt templates will be added here with variations for Claude, ChatGPT, Gemini, and Llama.'],
+  for (const [type, title] of [
+    ['videos', 'Video Prompts'],
+    ['audio', 'Audio Prompts'],
+    ['text', 'Text Prompts'],
   ]) {
     const dir = join(DOCS_OUT, 'prompts', type);
     ensureDir(dir);
@@ -1575,14 +1562,11 @@ function main() {
 
     libraryCounts[type] = typeStyles.length;
 
-    // Index page from the type's README (placeholder if it doesn't exist yet)
-    const readmePath = join(ROOT, 'prompts', type, 'README.md');
-    if (existsSync(readmePath)) {
-      const readmeContent = readFileSync(readmePath, 'utf-8');
-      writeOut(join(dir, 'index.mdx'), generatePromptTypeIndexMdx(readmeContent, title, type, typeStyles));
-    } else {
-      writeOut(join(dir, 'index.mdx'), generatePlaceholderMdx(title, desc));
-    }
+    // Index page from the type's README. Every library ships one, so a missing
+    // README is a build error (ENOENT), not a "coming soon" page — same as the
+    // images and skills indexes above and below.
+    const readmeContent = readFileSync(join(ROOT, 'prompts', type, 'README.md'), 'utf-8');
+    writeOut(join(dir, 'index.mdx'), generatePromptTypeIndexMdx(readmeContent, title, type, typeStyles));
     pageCount++;
   }
 
