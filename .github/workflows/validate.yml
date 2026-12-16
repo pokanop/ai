@@ -10,6 +10,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Every step only reads the checkout; keep the GITHUB_TOKEN at the minimum.
+permissions:
+  contents: read
+
 jobs:
   validate:
     runs-on: ubuntu-latest
