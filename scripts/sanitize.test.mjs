@@ -47,6 +47,29 @@ describe('stripHtmlComments', () => {
 });
 
 describe('escapeForMdx', () => {
+  // The README's License sentence, as it reaches the homepage (the badge in
+  // the GitHub header is dropped before this runs). POK-918: `LICENSE` has no
+  // .md extension, so it slipped past the build-time .md guard unchanged and
+  // resolved to https://pokanop.github.io/ai/LICENSE, which 404s.
+  test('points the README LICENSE link at the file on GitHub', () => {
+    const src = 'This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.';
+    expect(escapeForMdx(src)).toBe(
+      'This project is licensed under the MIT License - see the [LICENSE](https://github.com/pokanop/ai/blob/main/LICENSE) file for details.',
+    );
+  });
+
+  test('rewrites every LICENSE link, including a badge wrapper', () => {
+    const src = '[![License](https://img.shields.io/badge/License-MIT-purple.svg)](LICENSE) and [LICENSE](LICENSE)';
+    expect(escapeForMdx(src)).toBe(
+      '[![License](https://img.shields.io/badge/License-MIT-purple.svg)](https://github.com/pokanop/ai/blob/main/LICENSE) and [LICENSE](https://github.com/pokanop/ai/blob/main/LICENSE)',
+    );
+  });
+
+  test('leaves no relative LICENSE target behind', () => {
+    // What the generated homepage must not contain, whatever the source did.
+    expect(escapeForMdx('see [LICENSE](LICENSE)')).not.toContain('](LICENSE)');
+  });
+
   test.each([
     ['skills/<name>/', '[x](skills/idea-to-prd/)', '[x](/ai/skills/docs/idea-to-prd/)'],
     ['prompts/images/README.md', '[x](prompts/images/README.md)', '[x](/ai/prompts/images/)'],

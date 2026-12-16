@@ -55,5 +55,8 @@ export function escapeForMdx(content) {
   fixed = fixed.replace(/\]\(CONTRIBUTING\.md\)/g, '](/ai/contributing/)');
   // Rewrite skills/README.md -> /ai/skills/
   fixed = fixed.replace(/\]\(skills\/README\.md\)/g, '](/ai/skills/)');
+  // Rewrite LICENSE -> the file on GitHub. It has no .md extension so the
+  // build-time .md guard never saw it, and it is not published on the site.
+  fixed = fixed.replace(/\]\(LICENSE\)/g, '](https://github.com/pokanop/ai/blob/main/LICENSE)');
   return fixed;
 }
