@@ -1,0 +1,91 @@
+---
+/**
+ * SkillHeader — the opening of an agent skill page: what the skill does (default
+ * slot), how to install it, and the phrases that trigger it. Values come from
+ * the skill's SKILL.md frontmatter via scripts/skills-index.mjs.
+ */
+import CopyButton from './CopyButton.astro';
+
+interface Props {
+  install: string;
+  triggers?: string[];
+  version?: string;
+}
+
+const { install, triggers = [], version } = Astro.props;
+---
+
+<header class="skill-header not-content">
+  <div class="lede"><slot /></div>
+  <dl class="spec">
+    <dt>Install</dt>
+    <dd class="install">
+      <code>{install}</code>
+      <CopyButton text={install} label="Copy install command" />
+    </dd>
+    {triggers.length > 0 && (
+      <>
+        <dt>Ask for it</dt>
+        <dd>
+          <ul class="triggers">
+            {triggers.map((phrase) => <li>“{phrase}”</li>)}
+          </ul>
+        </dd>
+      </>
+    )}
+    {version && (
+      <>
+        <dt>Version</dt>
+        <dd>{version}</dd>
+      </>
+    )}
+  </dl>
+</header>
+
+<style>
+  .skill-header {
+    display: grid;
+    gap: 1.5rem;
+    padding-bottom: 1.75rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .lede {
+    max-width: var(--measure);
+    font-size: 1.125rem;
+    line-height: 1.6;
+    color: var(--sl-color-gray-2);
+  }
+
+  .lede :global(p) {
+    margin: 0;
+  }
+
+  .install {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+  }
+
+  .install code {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 0.3rem 0.625rem;
+    background: var(--surface);
+    font-family: var(--__sl-font-mono);
+    font-size: 0.875rem;
+    color: var(--sl-color-gray-1);
+    overflow-wrap: anywhere;
+  }
+
+  .triggers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.125rem 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--sl-color-gray-1);
+  }
+</style>

@@ -1,0 +1,196 @@
+---
+/**
+ * Hero — overrides Starlight's hero (used by the homepage only).
+ *
+ * Headline, one-sentence summary and two actions, then a justified row of real
+ * samples from the library: each plate grows in proportion to its aspect ratio
+ * so mixed portrait/landscape images share one height and fill the column.
+ */
+import { mediaSize } from '../lib/media';
+
+const { data } = Astro.locals.starlightRoute.entry;
+const { title = data.title, tagline, actions = [] } = data.hero || {};
+
+const plates = await Promise.all(
+  (data.plates ?? []).map(async (plate) => {
+    const size = await mediaSize(plate.image);
+    return { ...plate, size, ratio: size ? size.width / size.height : 1.5 };
+  }),
+);
+---
+
+<div class="home-hero">
+  <div class="home-hero__copy">
+    <h1 id="_top" data-page-title set:html={title} />
+    {tagline && <p class="home-hero__tagline" set:html={tagline} />}
+    {actions.length > 0 && (
+      <div class="home-hero__actions">
+        {actions.map(({ link, text, variant }) => (
+          <a href={link} class="home-hero__action" data-variant={variant}>
+            {text}
+            {variant === 'primary' && (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="13 6 19 12 13 18"></polyline>
+              </svg>
+            )}
+          </a>
+        ))}
+      </div>
+    )}
+  </div>
+
+  {plates.length > 0 && (
+    <ul class="home-hero__plates">
+      {plates.map((plate) => (
+        <li style={`--ratio: ${plate.ratio.toFixed(4)}`}>
+          <a href={plate.href}>
+            <img src={plate.image} alt="" width={plate.size?.width} height={plate.size?.height} loading="eager" decoding="async" />
+            <span>{plate.title}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  )}
+</div>
+
+<style>
+  .home-hero {
+    display: grid;
+    gap: 2.5rem;
+    padding-block: 1.5rem 3rem;
+  }
+
+  .home-hero__copy {
+    display: grid;
+    gap: 1.25rem;
+    justify-items: start;
+  }
+
+  h1 {
+    max-width: 16ch;
+    font-size: clamp(2.375rem, 1.5rem + 3.6vw, 3.5rem);
+    line-height: 1.04;
+    letter-spacing: -0.028em;
+    color: var(--sl-color-white);
+  }
+
+  .home-hero__tagline {
+    max-width: 58ch;
+    font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.1875rem);
+    line-height: 1.55;
+    color: var(--sl-color-gray-2);
+  }
+
+  .home-hero__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 0.25rem;
+  }
+
+  .home-hero__action {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 2.75rem;
+    padding: 0 1.125rem;
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-sm);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--sl-color-white);
+    text-decoration: none;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .home-hero__action:hover {
+    border-color: var(--sl-color-gray-3);
+    background: var(--surface);
+  }
+
+  .home-hero__action[data-variant='primary'] {
+    border-color: var(--sl-color-white);
+    background: var(--sl-color-white);
+    color: var(--sl-color-black);
+  }
+
+  .home-hero__action[data-variant='primary']:hover {
+    border-color: var(--sl-color-gray-1);
+    background: var(--sl-color-gray-1);
+  }
+
+  .home-hero__action svg {
+    transition: transform 0.15s ease;
+  }
+
+  .home-hero__action:hover svg {
+    transform: translateX(2px);
+  }
+
+  .home-hero__plates {
+    display: flex;
+    gap: 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .home-hero__plates li {
+    flex: var(--ratio) 1 0;
+    min-width: 0;
+  }
+
+  .home-hero__plates a {
+    display: grid;
+    gap: 0.5rem;
+    text-decoration: none;
+  }
+
+  .home-hero__plates img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 4px;
+    box-shadow: var(--plate-shadow);
+    transition: transform 0.2s ease;
+  }
+
+  .home-hero__plates span {
+    font-size: 0.8125rem;
+    line-height: 1.3;
+    color: var(--sl-color-gray-3);
+  }
+
+  .home-hero__plates a:hover span {
+    color: var(--sl-color-text-accent);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .home-hero__plates a:hover img {
+      transform: translateY(-2px);
+    }
+  }
+
+  @media (max-width: 40rem) {
+    .home-hero {
+      gap: 2rem;
+      padding-bottom: 2rem;
+    }
+
+    /* Two justified rows: basis and grow both follow the aspect ratio, so
+       each row fills the width at one shared height. */
+    .home-hero__plates {
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .home-hero__plates li {
+      flex-basis: calc(var(--ratio) * 7.5rem);
+    }
+
+    .home-hero__plates span {
+      display: none;
+    }
+  }
+</style>

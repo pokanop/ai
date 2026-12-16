@@ -9,7 +9,7 @@
 //   prompts/audio/styles/*.md   -> generic prompt style page
 //   prompts/text/styles/*.md    -> generic prompt style page
 //   skills/[name]/SKILL.md      -> skill wrapper generator
-//   README.md                   -> index page generator
+//   README.md                   -> homepage (hero + library index + README prose)
 //   CONTRIBUTING.md             -> static page
 
 import { readFileSync, writeFileSync, mkdirSync, cpSync, existsSync, readdirSync, statSync, rmSync } from 'fs';
@@ -309,6 +309,41 @@ function titleFromSlug(slug) {
     .join(' ');
 }
 
+// Source docs decorate headings with a leading emoji ("## 💡 Tips", "### 🔵 Nano
+// Banana 2"). That reads fine on GitHub but fights the site's typography, so the
+// generated pages drop it — outside fenced code — and in-page links that pointed
+// at the emoji-prefixed slug ("#-tips") are repointed at the clean one ("#tips").
+function tidyHeadings(content) {
+  const lines = content.split('\n');
+  let inFence = false;
+  for (let i = 0; i < lines.length; i++) {
+    if (/^\s*(```|~~~)/.test(lines[i])) { inFence = !inFence; continue; }
+    if (inFence) continue;
+    lines[i] = lines[i]
+      .replace(/^(#{1,6})\s+(?:[\p{Extended_Pictographic}\u{FE0F}\u{200D}]+\s*)+/u, '$1 ')
+      .replace(/\]\(#-+/g, '](#');
+  }
+  return lines.join('\n');
+}
+
+// Hand-written one-line descriptions from a README index table
+// ("| 1 | [Title](styles/<slug>.md) | Description |"), keyed by slug. Gallery
+// cards use these instead of truncating the style doc's opening paragraph.
+function tableDescriptions(table) {
+  const out = {};
+  for (const m of table.matchAll(/\]\(styles\/([a-z0-9-]+)\.md\)\s*\|\s*([^|\n]+?)\s*\|/g)) {
+    out[m[1]] = m[2];
+  }
+  return out;
+}
+
+// The model named in a "> **Sample prompt used to generate the above image
+// (Nano Banana 2):**" line. Greedy, so nested parentheses in the credit survive.
+function sampleCreditOf(content) {
+  const m = content.match(/>\s*\*\*Sample prompt[^*\n(]*\((.+)\)\s*[:：]\s*\*\*/);
+  return m ? m[1].trim() : '';
+}
+
 function slugify(name) {
   return name
     .toLowerCase()
@@ -330,6 +365,7 @@ function parseImagePrompt(content, filePath) {
     heroImage: '',
     heroImageAlt: '',
     samplePrompt: '',
+    sampleCredit: '',  // model that produced the hero image, e.g. "Nano Banana 2"
     platforms: {},     // { platformName: [{ title, useCase, prompt, negativePrompt? }] }
     img2img: {},       // { platformName: { prompt, pipeline?, denoising?, negativePrompt?, refinements? } }
     tips: [],
@@ -378,9 +414,10 @@ function parseImagePrompt(content, filePath) {
     data.samplePrompt = sampleMatch[1]
       .split('\n')
       .map(l => l.replace(/^>\s*/, '').trim())
-      .join(' ')
+      .join('\n')
       .trim();
   }
+  data.sampleCredit = sampleCreditOf(content);
 
   // Extract platform sections and their prompts
   const platformSections = extractPlatformSections(content, '## Prompt Variations', '## 🔄');
@@ -393,7 +430,8 @@ function parseImagePrompt(content, filePath) {
   // Extract tips
   const tipsSection = extractSection(content, '## 💡 Tips');
   if (tipsSection) {
-    data.tips = extractBulletPoints(tipsSection);
+    // "Pairs well with:" is rendered separately as the Related Styles cards.
+    data.tips = extractBulletPoints(tipsSection).filter(t => !t.startsWith('**Pairs well with:**'));
   }
 
   // Extract related styles from "Pairs well with:" line
@@ -567,21 +605,28 @@ function generateImagePromptMdx(data) {
   }
   lines.push('---');
   lines.push('');
-  lines.push("import { Tabs, TabItem, Card, LinkCard } from '@astrojs/starlight/components';");
+  lines.push("import { Tabs, TabItem } from '@astrojs/starlight/components';");
+  lines.push("import Gallery from '@components/Gallery.astro';");
+  lines.push("import GalleryCard from '@components/GalleryCard.astro';");
   lines.push("import PromptBlock from '@components/PromptBlock.astro';");
   lines.push("import StyleHero from '@components/StyleHero.astro';");
   lines.push('');
 
-  // Hero section
+  // Hero section: sample plate, description, best-for, and the sample's prompt
   lines.push('<StyleHero');
+  lines.push('  kind="image"');
   if (data.heroImage) lines.push(`  image="${data.heroImage}"`);
+  lines.push(`  alt="${escapeForJsx(`${data.title} — sample image`)}"`);
   if (data.bestFor.length > 0) {
     lines.push(`  bestFor={${JSON.stringify(data.bestFor)}}`);
   }
   if (data.samplePrompt) {
     lines.push(`  samplePrompt="${escapeForJsx(data.samplePrompt)}"`);
   }
-  lines.push('/>');
+  if (data.sampleCredit) {
+    lines.push(`  sampleCredit="${escapeForJsx(data.sampleCredit)}"`);
+  }
+  lines.push(...heroClose(data.description));
   lines.push('');
 
   // Platform prompt variations
@@ -669,43 +714,88 @@ function generateImagePromptMdx(data) {
   if (data.relatedStyles.length > 0) {
     lines.push('## Related Styles');
     lines.push('');
+    lines.push('<Gallery>');
     for (const rs of data.relatedStyles) {
       const category = STYLE_TO_CATEGORY[rs.slug] || 'professional';
-      lines.push(`<LinkCard title="${escapeForJsx(rs.name)}" href="/ai/prompts/images/styles/${category}/${rs.slug}/" />`);
+      const thumb = imageStyleThumb(rs.slug);
+      const imageAttr = thumb ? ` image="${thumb}"` : '';
+      lines.push(`  <GalleryCard title="${escapeForJsx(rs.name)}" href="/ai/prompts/images/styles/${category}/${rs.slug}/"${imageAttr} />`);
     }
+    lines.push('</Gallery>');
     lines.push('');
   }
 
   return lines.join('\n');
 }
 
-function generateSkillMdx(content, skillName) {
-  // Parse existing frontmatter
+// Sample image of an image style (the hero in its source doc), for the Related
+// Styles cards. Undefined when the style or its image doesn't exist.
+const imageThumbCache = new Map();
+function imageStyleThumb(slug) {
+  if (!imageThumbCache.has(slug)) {
+    const file = join(ROOT, 'prompts', 'images', 'styles', `${slug}.md`);
+    const m = existsSync(file) ? readFileSync(file, 'utf-8').match(/!\[[^\]]*\]\(([^)]+)\)/) : null;
+    imageThumbCache.set(slug, m ? `/ai/assets/${basename(m[1])}` : undefined);
+  }
+  return imageThumbCache.get(slug);
+}
+
+// Closing of a <StyleHero ...> tag: self-closing when there is no description,
+// otherwise the description rendered as markdown in the component's slot.
+function heroClose(description) {
+  if (!description) return ['/>'];
+  return ['>', '', escapeForMdx(hardenMdxText(description)), '', '</StyleHero>'];
+}
+
+// What a skill does, without the "Use when the user asks …" trigger list that
+// follows it in the frontmatter description (the triggers are shown separately).
+function skillSummary(description) {
+  const cut = description.search(/\s+Use (?:when|this|it)\b/);
+  return (cut > 0 ? description.slice(0, cut) : description).trim();
+}
+
+// `entry` is the skill's record from skills/index.json (see skills-index.mjs).
+function generateSkillMdx(content, skillName, entry) {
   const fmMatch = content.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
   if (!fmMatch) return null;
 
-  const frontmatter = fmMatch[1];
-  let body = fmMatch[2];
+  let body = fmMatch[2].replace(/^\s+/, '');
 
-  // Extract name and description from YAML frontmatter
-  const nameMatch = frontmatter.match(/^name:\s*(.+)$/m);
-  const descMatch = frontmatter.match(/description:\s*>?\s*\n?\s*([\s\S]*?)(?=\n\w|\n---)/);
+  // The doc's own H1 ("# Code Review") becomes the page title; the sidebar
+  // keeps the skill's slug, which is the name people type to invoke it.
+  let title = titleFromSlug(skillName);
+  const lead = body.match(/^#\s+(.+?)[ \t]*\r?\n/);
+  if (lead) {
+    title = lead[1].trim();
+    body = body.slice(lead[0].length);
+  }
 
-  const title = nameMatch ? nameMatch[1].trim() : skillName;
-  const description = descMatch ? descMatch[1].trim().replace(/\n\s*/g, ' ') : '';
+  const summary = skillSummary(entry?.description || '');
 
   const lines = [];
   lines.push('---');
-  lines.push(`title: "${title}"`);
-  if (description) {
-    lines.push(`description: "${escapeForJsx(description.substring(0, 160))}"`);
-  }
+  lines.push(`title: ${JSON.stringify(title)}`);
+  if (summary) lines.push(`description: ${JSON.stringify(summary.substring(0, 160))}`);
+  lines.push('sidebar:');
+  lines.push(`  label: ${JSON.stringify(skillName)}`);
   lines.push('---');
+  lines.push('');
+  lines.push("import SkillHeader from '@components/SkillHeader.astro';");
+  lines.push('');
+  lines.push('<SkillHeader');
+  lines.push(`  install="npx skills add pokanop/ai --skill ${skillName}"`);
+  if (entry?.triggers?.length) lines.push(`  triggers={${JSON.stringify(entry.triggers)}}`);
+  if (entry?.version) lines.push(`  version="${escapeForJsx(String(entry.version))}"`);
+  lines.push('>');
+  lines.push('');
+  lines.push(escapeForMdx(hardenMdxText(summary)));
+  lines.push('');
+  lines.push('</SkillHeader>');
   lines.push('');
   // Pass through the body as-is (it's standard markdown), rewriting links to
   // references/ docs into their published Starlight routes first.
   body = rewriteReferenceLinks(body, skillName);
-  lines.push(escapeForMdx(body));
+  lines.push(escapeForMdx(tidyHeadings(body)));
 
   return lines.join('\n');
 }
@@ -725,7 +815,7 @@ function generateReferenceMdx(content, skillName, refSlug) {
   }
 
   body = rewriteReferenceLinks(body, skillName, { sibling: true });
-  body = hardenMdxText(body);
+  body = hardenMdxText(tidyHeadings(body));
   body = escapeForMdx(body);
 
   const lines = [];
@@ -756,9 +846,112 @@ function generateGenericMdx(content, title) {
   body = body.replace(/\[← Back[^\]]*\]\([^)]*\)\s*\n*/g, '');
 
   // Fix HTML for MDX
-  body = escapeForMdx(body);
+  body = escapeForMdx(tidyHeadings(body));
 
   lines.push(body);
+
+  return lines.join('\n');
+}
+
+// Samples shown across the homepage hero. Chosen to span print, photographic
+// and technical styles; each links to its style page.
+const HOME_PLATES = [
+  'ukiyo-e-woodblock',
+  'cyanotype-sun-print',
+  'botanical-illustration',
+  'long-exposure-light-painting',
+];
+
+// Homepage: a designed hero and library index, followed by the README's prose.
+// The README opens with GitHub presentation (centred logo, banner, badges, an
+// HTML feature table) that doesn't belong on the site, so that is dropped and
+// replaced with components fed by real counts from this build.
+function generateHomeMdx(readme, counts) {
+  const imagesDir = join(ROOT, 'prompts', 'images', 'styles');
+  const plates = HOME_PLATES
+    .filter(slug => existsSync(join(imagesDir, `${slug}.md`)) && STYLE_TO_CATEGORY[slug])
+    .map(slug => {
+      const parsed = parseImagePrompt(readFileSync(join(imagesDir, `${slug}.md`), 'utf-8'));
+      return {
+        title: parsed.title,
+        href: `/ai/prompts/images/styles/${STYLE_TO_CATEGORY[slug]}/${slug}/`,
+        image: parsed.heroImage,
+      };
+    })
+    .filter(p => p.image);
+
+  const promptCount = (counts.images || 0) + (counts.videos || 0) + (counts.audio || 0) + (counts.text || 0);
+  const categoryCount = Object.keys(IMAGE_CATEGORIES).length;
+
+  const library = [
+    {
+      count: counts.images, unit: 'styles', title: 'Image prompts', href: '/ai/prompts/images/',
+      description: `${categoryCount} categories, from cinematic headshots to ukiyo-e woodblock — every style shown with the image it produced.`,
+      platforms: 'Nano Banana 2 · ChatGPT · Midjourney · Stable Diffusion',
+    },
+    {
+      count: counts.videos, unit: 'styles', title: 'Video prompts', href: '/ai/prompts/videos/',
+      description: 'Shot-by-shot prompts with camera moves, timing and native audio cues, each with a generated clip.',
+      platforms: 'Veo 3.1 · Sora 2 · Runway · Kling · Pika',
+    },
+    {
+      count: counts.audio, unit: 'styles', title: 'Audio prompts', href: '/ai/prompts/audio/',
+      description: 'Songs, scores, voiceover, character voices and sound effects, each with a recording to listen to.',
+      platforms: 'Suno · Udio · ElevenLabs',
+    },
+    {
+      count: counts.text, unit: 'templates', title: 'Text prompts', href: '/ai/prompts/text/',
+      description: 'System prompts, writing, documentation, research and summarisation templates, plus a prompt-engineering guide.',
+      platforms: 'Claude · ChatGPT · Gemini · open models',
+    },
+    {
+      count: counts.skills, unit: 'skills', title: 'Agent skills', href: '/ai/skills/',
+      description: 'A software-delivery workflow for coding agents — idea to PRD, design, tasks, code, review and release — that leaves reviewable files behind.',
+      platforms: 'Claude Code · Codex · Cursor · Devin',
+    },
+  ].filter(entry => entry.count > 0);
+
+  // README prose, minus the GitHub-only presentation.
+  let body = readme;
+  body = body.replace(/^\s*<div align="center">[\s\S]*?<\/div>\s*(?:---\s*)?/, '');   // logo, banner, badges
+  body = body.replace(/^# .+\n/, '');
+  body = body.replace(/## What's Inside\n[\s\S]*?(?=\n## )/, '');                      // HTML feature table
+  body = body.replace(/^\s*<img src="assets\/(?:logo|hero-banner|features-icons|icon-[a-z]+)\.svg"[^>]*>\s*$/gm, '');
+  body = body.replace(/^\s*<\/?div[^>]*>\s*$/gm, '');
+  body = body.replace(/(?:^---\s*\n\s*)+/, '');                                         // leading rule
+  body = body.replace(/\n{3,}/g, '\n\n');
+
+  const lines = [];
+  lines.push('---');
+  lines.push('title: "AI Prompts & Skills"');
+  lines.push('description: "Copy-ready prompts for image, video, audio and text models, and agent skills that take software from idea to release."');
+  lines.push('hero:');
+  lines.push('  title: "Prompts and agent skills, ready to use"');
+  lines.push(`  tagline: ${JSON.stringify(`${promptCount} prompt styles for image, video, audio and text models — each shown with the sample it produced — and ${counts.skills} agent skills that take a feature from idea to release.`)}`);
+  lines.push('  actions:');
+  lines.push('    - text: Browse image prompts');
+  lines.push('      link: /ai/prompts/images/');
+  lines.push('      variant: primary');
+  lines.push('    - text: Install the skills');
+  lines.push('      link: /ai/skills/#installation');
+  lines.push('      variant: secondary');
+  if (plates.length > 0) {
+    lines.push('plates:');
+    for (const p of plates) {
+      lines.push(`  - title: ${JSON.stringify(p.title)}`);
+      lines.push(`    href: ${JSON.stringify(p.href)}`);
+      lines.push(`    image: ${JSON.stringify(p.image)}`);
+    }
+  }
+  lines.push('---');
+  lines.push('');
+  lines.push("import LibraryIndex from '@components/LibraryIndex.astro';");
+  lines.push('');
+  lines.push("## What's inside");
+  lines.push('');
+  lines.push(`<LibraryIndex entries={${JSON.stringify(library)}} />`);
+  lines.push('');
+  lines.push(escapeForMdx(tidyHeadings(body)));
 
   return lines.join('\n');
 }
@@ -769,7 +962,7 @@ function generateCategoryIndexMdx(content, title, allStyles) {
   lines.push(`title: "${escapeForJsx(title)}"`);
   lines.push('---');
   lines.push('');
-  lines.push("import { CardGrid } from '@astrojs/starlight/components';");
+  lines.push("import Gallery from '@components/Gallery.astro';");
   lines.push("import GalleryCard from '@components/GalleryCard.astro';");
   lines.push('');
 
@@ -789,22 +982,20 @@ function generateCategoryIndexMdx(content, title, allStyles) {
     // We already know the category by checking the first slug
     const category = STYLE_TO_CATEGORY[slugs[0]];
     if (!category) return match;
-    
-    let gridHtml = '<CardGrid>\n';
+
+    const descriptions = tableDescriptions(match);
+    let gridHtml = '<Gallery>\n';
     for (const slug of slugs) {
       const style = allStyles?.find(s => s.slug === slug);
       if (!style) continue;
-      
-      let shortDesc = style.description || '';
-      if (shortDesc.length > 100) shortDesc = shortDesc.substring(0, 97) + '...';
-      
-      let attrs = `title="${escapeForJsx(style.title)}" href="/ai/prompts/images/styles/${category}/${style.slug}/" description="${escapeForJsx(shortDesc)}"`;
+
+      let attrs = `title="${escapeForJsx(style.title)}" href="/ai/prompts/images/styles/${category}/${style.slug}/" description="${escapeForJsx(descriptions[slug] || '')}"`;
       if (style.heroImage) {
         attrs += ` image="${escapeForJsx(style.heroImage)}"`;
       }
       gridHtml += `  <GalleryCard ${attrs} />\n`;
     }
-    gridHtml += '</CardGrid>\n\n';
+    gridHtml += '</Gallery>\n\n';
     return gridHtml;
   });
 
@@ -818,23 +1009,24 @@ function generateCategoryIndexMdx(content, title, allStyles) {
   });
 
   // Fix HTML for MDX
-  body = escapeForMdx(body);
+  body = escapeForMdx(tidyHeadings(body));
 
   lines.push(body);
   return lines.join('\n');
 }
 
-// Placeholder hero/card art for prompt types that have no generated
-// thumbnails yet (see assets/placeholder-*-style.svg).
+// Fallback card/poster art for a video or audio style whose sample has no
+// poster yet (see assets/placeholder-*-style.svg). Text templates have no
+// visual sample, so their cards and pages are text-only.
 const TYPE_PLACEHOLDER_IMAGE = {
   videos: '/ai/assets/placeholder-video-style.svg',
   audio: '/ai/assets/placeholder-audio-style.svg',
-  text: '/ai/assets/placeholder-text-style.svg',
 };
 
 // Per-style sample thumbnail: real generated art when a
 // assets/placeholder-<slug>.jpg poster exists (video poster frame or audio
-// waveform art), falling back to the generic type placeholder.
+// waveform art), falling back to the generic type placeholder (undefined for
+// text templates).
 function typeStyleThumb(type, slug) {
   const jpg = join(ASSETS_SRC, `placeholder-${slug}.jpg`);
   if (existsSync(jpg)) return `/ai/assets/placeholder-${slug}.jpg`;
@@ -853,15 +1045,16 @@ function generatePromptTypeIndexMdx(content, title, type, typeStyles) {
   body = body.replace(/\| # \| (?:Style|Template) \| Description \|\r?\n(?:\|[^\n]*\r?\n?)+/g, (match) => {
     const slugs = [...match.matchAll(/\]\(styles\/([a-z0-9-]+)\.md\)/g)].map(m => m[1]);
     if (slugs.length === 0) return match;
-    let grid = '<CardGrid>\n';
+    const descriptions = tableDescriptions(match);
+    let grid = '<Gallery>\n';
     for (const slug of slugs) {
       const style = typeStyles?.find(s => s.slug === slug);
       if (!style) continue;
-      let shortDesc = style.description || '';
-      if (shortDesc.length > 100) shortDesc = shortDesc.substring(0, 97) + '...';
-      grid += `  <GalleryCard title="${escapeForJsx(style.title)}" href="/ai/prompts/${type}/styles/${slug}/" description="${escapeForJsx(shortDesc)}" image="${typeStyleThumb(type, slug)}" />\n`;
+      const thumb = typeStyleThumb(type, slug);
+      const imageAttr = thumb ? ` image="${thumb}"` : '';
+      grid += `  <GalleryCard title="${escapeForJsx(style.title)}" href="/ai/prompts/${type}/styles/${slug}/" description="${escapeForJsx(descriptions[slug] || '')}"${imageAttr} />\n`;
     }
-    grid += '</CardGrid>\n\n';
+    grid += '</Gallery>\n\n';
     return grid;
   });
 
@@ -874,7 +1067,7 @@ function generatePromptTypeIndexMdx(content, title, type, typeStyles) {
   // Inject component imports right after the frontmatter block
   return mdx.replace(
     /^(---\n[\s\S]*?\n---\n)/,
-    "$1\nimport { CardGrid } from '@astrojs/starlight/components';\nimport GalleryCard from '@components/GalleryCard.astro';\n",
+    "$1\nimport Gallery from '@components/Gallery.astro';\nimport GalleryCard from '@components/GalleryCard.astro';\n",
   );
 }
 
@@ -1014,11 +1207,10 @@ function parseTypeStyle(content) {
     data.samplePrompt = sampleMatch[1]
       .split('\n')
       .map(l => l.replace(/^>\s*/, '').trim())
-      .join(' ')
+      .join('\n')
       .trim();
   }
-  const creditMatch = content.match(/>\s*\*\*Sample prompt[^*]*\*\*.*?\(([^)]+)\)\s*[:：]/);
-  if (creditMatch) data.sampleCredit = creditMatch[1].trim();
+  data.sampleCredit = sampleCreditOf(content);
 
   const variationsSection = extractSection(content, '## Prompt Variations');
   if (variationsSection) {
@@ -1086,41 +1278,34 @@ function generatePromptTypeStyleMdx(content, title, type, slug) {
   }
   lines.push('---');
   lines.push('');
-  lines.push("import { Tabs, TabItem, LinkCard } from '@astrojs/starlight/components';");
+  lines.push("import { Tabs, TabItem } from '@astrojs/starlight/components';");
+  lines.push("import Gallery from '@components/Gallery.astro';");
+  lines.push("import GalleryCard from '@components/GalleryCard.astro';");
   lines.push("import PromptBlock from '@components/PromptBlock.astro';");
   lines.push("import StyleHero from '@components/StyleHero.astro';");
-  lines.push("import MediaHero from '@components/MediaHero.astro';");
   lines.push('');
 
+  // Hero: the generated sample when the doc has one (video/audio), otherwise
+  // just the description and best-for notes (text templates).
+  lines.push('<StyleHero');
   if (data.heroMedia) {
-    lines.push('<MediaHero');
+    const poster = typeStyleThumb(type, slug);
     lines.push(`  kind="${type === 'videos' ? 'video' : 'audio'}"`);
     lines.push(`  media="${data.heroMedia}"`);
-    lines.push(`  poster="${typeStyleThumb(type, slug)}"`);
-    if (data.bestFor.length > 0) {
-      lines.push(`  bestFor={${JSON.stringify(data.bestFor)}}`);
-    }
-    if (data.samplePrompt) {
-      lines.push(`  samplePrompt="${escapeForJsx(data.samplePrompt)}"`);
-    }
+    if (poster) lines.push(`  image="${poster}"`);
+    lines.push(`  alt="${escapeForJsx(`${title} — sample cover art`)}"`);
+  }
+  if (data.bestFor.length > 0) {
+    lines.push(`  bestFor={${JSON.stringify(data.bestFor)}}`);
+  }
+  if (data.heroMedia && data.samplePrompt) {
+    lines.push(`  samplePrompt="${escapeForJsx(data.samplePrompt)}"`);
     if (data.sampleCredit) {
       lines.push(`  sampleCredit="${escapeForJsx(data.sampleCredit)}"`);
     }
-    lines.push('/>');
-  } else {
-    lines.push('<StyleHero');
-    lines.push(`  image="${TYPE_PLACEHOLDER_IMAGE[type]}"`);
-    if (data.bestFor.length > 0) {
-      lines.push(`  bestFor={${JSON.stringify(data.bestFor)}}`);
-    }
-    lines.push('/>');
   }
+  lines.push(...heroClose(data.description));
   lines.push('');
-
-  if (data.description) {
-    lines.push(escapeForMdx(hardenMdxText(data.description)));
-    lines.push('');
-  }
 
   if (!data.hasVariations) {
     // Guide-style doc: render everything after the hero generically
@@ -1132,7 +1317,7 @@ function generatePromptTypeStyleMdx(content, title, type, slug) {
       /\]\((?:styles\/)?([a-z0-9-]+)\.md\)/g,
       `](/ai/prompts/${type}/styles/$1/)`,
     );
-    lines.push(escapeForMdx(hardenMdxText(body)));
+    lines.push(escapeForMdx(hardenMdxText(tidyHeadings(body))));
     return lines.join('\n');
   }
 
@@ -1194,9 +1379,13 @@ function generatePromptTypeStyleMdx(content, title, type, slug) {
   if (data.relatedStyles.length > 0) {
     lines.push('## Related Styles');
     lines.push('');
+    lines.push('<Gallery>');
     for (const rs of data.relatedStyles) {
-      lines.push(`<LinkCard title="${escapeForJsx(rs.name)}" href="/ai/prompts/${type}/styles/${rs.slug}/" />`);
+      const thumb = typeStyleThumb(type, rs.slug);
+      const imageAttr = thumb ? ` image="${thumb}"` : '';
+      lines.push(`  <GalleryCard title="${escapeForJsx(rs.name)}" href="/ai/prompts/${type}/styles/${rs.slug}/"${imageAttr} />`);
     }
+    lines.push('</Gallery>');
     lines.push('');
   }
 
@@ -1257,7 +1446,7 @@ function generateExampleMdx(content, dirPath, slug) {
   }
 
   body = rewriteExampleLinks(body, dirPath);
-  body = hardenMdxText(body);
+  body = hardenMdxText(tidyHeadings(body));
   body = escapeForMdx(body);
 
   const lines = [];
@@ -1310,11 +1499,10 @@ function main() {
   // ── 1. Root pages ────────────────────────────────────────────────────
   console.log('  📄 Generating root pages...');
 
-  // Homepage from README.md
-  const readmeContent = readFileSync(join(ROOT, 'README.md'), 'utf-8');
-  const homeMdx = generateGenericMdx(readmeContent, 'AI Prompts & Skills');
-  writeOut(join(DOCS_OUT, 'index.mdx'), homeMdx);
-  pageCount++;
+  // The homepage is generated last (section 7) so it can cite real counts.
+  const libraryCounts = {};
+  const skillsIndex = buildSkillsIndex();
+  const skillEntries = Object.fromEntries(skillsIndex.skills.map(sk => [sk.name, sk]));
 
   // Contributing
   const contribContent = readFileSync(join(ROOT, 'CONTRIBUTING.md'), 'utf-8');
@@ -1326,7 +1514,9 @@ function main() {
   const imagesReadme = readFileSync(join(ROOT, 'prompts', 'images', 'README.md'), 'utf-8');
   const platformGuideSection = extractSection(imagesReadme, '## Platform Guide');
   if (platformGuideSection) {
-    const guideMdx = generateGenericMdx(platformGuideSection, 'Platform Guide');
+    // Drop the section's own "## Platform Guide" heading — it repeats the page title.
+    const guideBody = platformGuideSection.replace(/^## Platform Guide[ \t]*\n+/, '');
+    const guideMdx = generateGenericMdx(guideBody, 'Platform Guide');
     ensureDir(join(DOCS_OUT, 'guides'));
     writeOut(join(DOCS_OUT, 'guides', 'platform-guide.mdx'), guideMdx);
     pageCount++;
@@ -1372,6 +1562,8 @@ function main() {
     pageCount++;
   }
 
+  libraryCounts.images = allStyles.length;
+
   // Image prompts index (Overview page with dynamic gallery injection)
   const imgIndexMdx = generateCategoryIndexMdx(imagesReadme, 'Image Generation Prompts', allStyles);
   ensureDir(join(DOCS_OUT, 'prompts', 'images'));
@@ -1389,7 +1581,7 @@ function main() {
     const dir = join(DOCS_OUT, 'prompts', type);
     ensureDir(dir);
 
-    // Individual style pages (collect metadata for the index CardGrid)
+    // Individual style pages (collect metadata for the index gallery)
     const typeStyles = [];
     const typeStylesDir = join(ROOT, 'prompts', type, 'styles');
     if (existsSync(typeStylesDir)) {
@@ -1407,6 +1599,8 @@ function main() {
         pageCount++;
       }
     }
+
+    libraryCounts[type] = typeStyles.length;
 
     // Index page from the type's README (placeholder if it doesn't exist yet)
     const readmePath = join(ROOT, 'prompts', type, 'README.md');
@@ -1449,7 +1643,7 @@ function main() {
     if (!existsSync(skillMdPath)) continue;
 
     const content = readFileSync(skillMdPath, 'utf-8');
-    const mdx = generateSkillMdx(content, skillName);
+    const mdx = generateSkillMdx(content, skillName, skillEntries[skillName]);
     if (mdx) {
       writeOut(join(skillDocsDir, `${skillName}.mdx`), mdx);
       pageCount++;
@@ -1529,6 +1723,12 @@ function main() {
     }
   }
 
+  // ── 7. Homepage ───────────────────────────────────────────────────
+  libraryCounts.skills = skillsIndex.skills.length;
+  const readmeContent = readFileSync(join(ROOT, 'README.md'), 'utf-8');
+  writeOut(join(DOCS_OUT, 'index.mdx'), generateHomeMdx(readmeContent, libraryCounts));
+  pageCount++;
+
   console.log(`✅ sync-docs: Generated ${pageCount} pages in src/content/docs/`);
 
   // ── 5. Machine-readable skill catalog ───────────────────────────────
@@ -1536,9 +1736,8 @@ function main() {
   // structured source of truth instead of the drift-prone README table. This
   // file is committed to the repo; validate-skills.mjs fails CI if it ever
   // falls out of sync with the skills/ directory (see scripts/skills-index.mjs).
-  const index = buildSkillsIndex();
-  writeFileSync(INDEX_PATH, serializeIndex(index), 'utf-8');
-  console.log(`📇 sync-docs: wrote ${INDEX_REL} (${index.skills.length} skills)`);
+  writeFileSync(INDEX_PATH, serializeIndex(skillsIndex), 'utf-8');
+  console.log(`📇 sync-docs: wrote ${INDEX_REL} (${skillsIndex.skills.length} skills)`);
 
   // Build-time guard: fail if any unrewritten relative .md link survived in the
   // generated MDX. Such a link 404s on the published site. This runs as part of

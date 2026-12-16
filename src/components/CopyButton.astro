@@ -1,0 +1,101 @@
+---
+/**
+ * CopyButton — copies `text` to the clipboard and confirms in place.
+ *
+ * One delegated listener serves every button on the page, so prompt-heavy
+ * pages (60+ blocks behind tabs) don't attach a handler per block.
+ */
+interface Props {
+  text: string;
+  /** Accessible name; the visible label stays "Copy". */
+  label?: string;
+}
+
+const { text, label = 'Copy prompt' } = Astro.props;
+---
+
+<button type="button" class="copy-button" data-copy={text} aria-label={label}>
+  <svg class="copy-button__icon" data-state="idle" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+  </svg>
+  <svg class="copy-button__icon" data-state="done" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <polyline points="20 6 9 17 4 12"></polyline>
+  </svg>
+  <span class="copy-button__label" data-idle="Copy" data-done="Copied">Copy</span>
+</button>
+
+<script>
+  const timers = new WeakMap<HTMLButtonElement, number>();
+
+  document.addEventListener('click', async (event) => {
+    const button = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('.copy-button');
+    const text = button?.dataset.copy;
+    if (!button || !text) return;
+
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      return; // Clipboard unavailable (insecure context or denied) — leave the button unchanged.
+    }
+
+    const label = button.querySelector<HTMLElement>('.copy-button__label');
+    button.dataset.copied = '';
+    if (label) label.textContent = label.dataset.done ?? 'Copied';
+
+    window.clearTimeout(timers.get(button));
+    timers.set(
+      button,
+      window.setTimeout(() => {
+        delete button.dataset.copied;
+        if (label) label.textContent = label.dataset.idle ?? 'Copy';
+      }, 1800),
+    );
+  });
+</script>
+
+<style is:global>
+  .copy-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    flex-shrink: 0;
+    min-width: 5.25rem;
+    height: 1.75rem;
+    margin: 0;
+    padding: 0 0.625rem;
+    border: 1px solid var(--line-control);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--sl-color-gray-2);
+    font: 600 0.75rem/1 var(--__sl-font);
+    cursor: pointer;
+    transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .copy-button:hover {
+    border-color: var(--sl-color-accent);
+    color: var(--sl-color-white);
+    background: var(--sl-color-accent-low);
+  }
+
+  .copy-button[data-copied] {
+    border-color: var(--ok);
+    color: var(--ok);
+    background: transparent;
+  }
+
+  .copy-button__icon {
+    margin: 0;
+  }
+
+  .copy-button__icon[data-state='done'],
+  .copy-button[data-copied] .copy-button__icon[data-state='idle'] {
+    display: none;
+  }
+
+  .copy-button[data-copied] .copy-button__icon[data-state='done'] {
+    display: block;
+  }
+</style>

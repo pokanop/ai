@@ -33,13 +33,40 @@ export default defineConfig({
         { tag: 'meta', attrs: { name: 'twitter:title', content: 'AI Prompts & Skills' } },
       ],
       logo: {
-        src: './src/assets/logo.svg',
-        alt: 'AI Prompts Logo',
+        dark: './src/assets/logo-dark.svg',
+        light: './src/assets/logo-light.svg',
+        alt: '',
       },
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/pokanop/ai' },
       ],
-      customCss: ['./src/styles/custom.css'],
+      // Self-hosted variable fonts (no third-party font requests): Besley for
+      // headings, Atkinson Hyperlegible Next for text, its Mono for prompts/code.
+      customCss: [
+        '@fontsource-variable/besley/wght.css',
+        '@fontsource-variable/atkinson-hyperlegible-next/wght.css',
+        '@fontsource-variable/atkinson-hyperlegible-next/wght-italic.css',
+        '@fontsource-variable/atkinson-hyperlegible-mono/wght.css',
+        './src/styles/custom.css',
+      ],
+      components: {
+        Hero: './src/components/Hero.astro',
+      },
+      expressiveCode: {
+        themes: ['github-dark-default', 'github-light-default'],
+        // Plain frames: no faux window chrome around shell snippets.
+        defaultProps: { frame: 'none' },
+        styleOverrides: {
+          borderRadius: 'var(--radius)',
+          borderColor: 'var(--line)',
+          codeBackground: 'var(--surface)',
+          codeFontSize: '0.875rem',
+          codeLineHeight: '1.7',
+          codePaddingBlock: '0.875rem',
+          codePaddingInline: '1.125rem',
+          frames: { frameBoxShadowCssValue: 'none' },
+        },
+      },
       defaultLocale: 'root',
       sidebar: [
         {
