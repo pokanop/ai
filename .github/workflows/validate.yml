@@ -31,6 +31,12 @@ jobs:
       - name: Validate skills
         run: bun run validate
 
+      # Unit tests for the escaping helpers sync-docs.mjs uses when it writes
+      # frontmatter and strips HTML comments (scripts/sanitize.mjs). bun:test is
+      # built in, so this is install-free too.
+      - name: Test docs-generator helpers
+        run: bun run test
+
       # Generate the docs and fail if any relative .md link survived the
       # rewrite (it would 404 on the published site). sync-docs.mjs is also
       # dependency-free, so this stays install-free like the step above. The
