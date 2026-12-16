@@ -1,23 +1,35 @@
 ---
-export interface Props {
+/**
+ * GalleryCard — one style in a Gallery.
+ *
+ * The sample is shown whole on a neutral mat rather than cropped to fit: the
+ * samples are portrait, square and landscape, and the point of the card is to
+ * show what the style looks like.
+ */
+import { mediaSize } from '../lib/media';
+
+interface Props {
   title: string;
-  image?: string;
   href: string;
-  description: string;
+  description?: string;
+  image?: string;
 }
 
 const { title, image, href, description } = Astro.props;
+const size = await mediaSize(image);
 ---
 
 <a href={href} class="gallery-card">
   {image && (
-    <div class="image-wrapper">
-      <img src={image} alt={title} loading="lazy" />
+    <div class="gallery-card__mat">
+      <div class="gallery-card__frame">
+        <img src={image} alt="" width={size?.width} height={size?.height} loading="lazy" decoding="async" />
+      </div>
     </div>
   )}
-  <div class="content">
-    <h3 class="title">{title}</h3>
-    {description && <p class="description">{description}</p>}
+  <div class="gallery-card__text">
+    <h3>{title}</h3>
+    {description && <p>{description}</p>}
   </div>
 </a>
 
@@ -25,68 +37,92 @@ const { title, image, href, description } = Astro.props;
   .gallery-card {
     display: flex;
     flex-direction: column;
-    text-decoration: none !important;
-    background: var(--sl-color-gray-6);
-    border: 1px solid var(--sl-color-gray-5);
-    border-radius: 8px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: inherit;
+    text-decoration: none;
     overflow: hidden;
-    color: var(--sl-color-white) !important;
-    height: 100%;
-    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    transition: border-color 0.15s ease, transform 0.15s ease;
   }
 
   .gallery-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
-    border-color: var(--sl-color-accent);
+    border-color: var(--line-strong);
   }
 
-  .image-wrapper {
-    width: 100%;
-    aspect-ratio: 16 / 10;
-    overflow: hidden;
-    border-bottom: 1px solid var(--sl-color-gray-5);
-    background: var(--sl-color-gray-7);
+  /* Fixed-ratio mat; the frame inside is absolutely sized so a tall sample
+     scales down to fit instead of stretching the card. */
+  .gallery-card__mat {
+    position: relative;
+    aspect-ratio: 5 / 4;
+    background: var(--surface-sunk);
+    border-bottom: 1px solid var(--line);
   }
 
-  .image-wrapper img {
-    /* Explicitly undo any starlight specific border radius on nested images */
-    border-radius: 0; 
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 0.3s ease;
+  .gallery-card__frame {
+    position: absolute;
+    inset: 0.875rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .gallery-card__frame img {
     display: block;
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    border-radius: 2px;
+    box-shadow: var(--plate-shadow);
+    transition: transform 0.25s ease;
   }
 
-  .gallery-card:hover .image-wrapper img {
-    transform: scale(1.05);
+  @media (prefers-reduced-motion: no-preference) {
+    .gallery-card:hover .gallery-card__frame img {
+      transform: scale(1.03);
+    }
   }
 
-  .content {
-    padding: 1rem;
+  .gallery-card__text {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
-    flex: 1;
+    gap: 0.3rem;
+    padding: 0.875rem 1rem 1rem;
   }
 
-  .title {
-    margin: 0 !important;
-    font-size: 1.125rem;
-    font-weight: 600;
-    line-height: !important;
+  h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.0625rem;
+    font-weight: 580;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
     color: var(--sl-color-white);
   }
-  
-  .gallery-card:hover .title {
-    color: var(--sl-color-accent-high);
+
+  .gallery-card:hover h3 {
+    color: var(--sl-color-text-accent);
   }
 
-  .description {
-    margin: 0 !important;
+  p {
+    margin: 0;
     font-size: 0.875rem;
+    line-height: 1.45;
     color: var(--sl-color-gray-3);
-    line-height: 1.5;
+  }
+
+  @media (max-width: 30rem) {
+    .gallery-card__text {
+      padding: 0.75rem;
+    }
+
+    h3 {
+      font-size: 0.9375rem;
+    }
+
+    p {
+      display: none;
+    }
   }
 </style>

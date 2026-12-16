@@ -1,0 +1,143 @@
+---
+/**
+ * LibraryIndex — the homepage's table of contents for the whole library: one
+ * row per collection with its size, what's in it, and the models it targets.
+ * Counts are computed by scripts/sync-docs.mjs from the files on disk.
+ */
+interface Entry {
+  count: number;
+  unit: string;
+  title: string;
+  href: string;
+  description: string;
+  platforms: string;
+}
+
+interface Props {
+  entries: Entry[];
+}
+
+const { entries } = Astro.props;
+---
+
+<ul class="library not-content">
+  {entries.map((entry) => (
+    <li>
+      <a href={entry.href}>
+        <span class="library__count">
+          <strong>{entry.count}</strong>
+          <span>{entry.unit}</span>
+        </span>
+        <span class="library__body">
+          <span class="library__title">{entry.title}</span>
+          <span class="library__description">{entry.description}</span>
+          <span class="library__platforms">{entry.platforms}</span>
+        </span>
+        <svg class="library__arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+          <polyline points="13 6 19 12 13 18"></polyline>
+        </svg>
+      </a>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .library {
+    max-width: none;
+    margin: 1.25rem 0 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--line);
+  }
+
+  .library li {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .library a {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 1.25rem;
+    padding: 1.25rem 0.5rem 1.25rem 0;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .library__count {
+    display: grid;
+    gap: 0.125rem;
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--sl-color-gray-3);
+  }
+
+  .library__count strong {
+    font-family: var(--font-display);
+    font-size: 2.25rem;
+    font-weight: 520;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    font-variant-numeric: lining-nums tabular-nums;
+    color: var(--sl-color-white);
+  }
+
+  .library__body {
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  .library__title {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 580;
+    letter-spacing: -0.012em;
+    line-height: 1.2;
+    color: var(--sl-color-white);
+  }
+
+  .library__description {
+    max-width: 60ch;
+    font-size: 1rem;
+    line-height: 1.5;
+    color: var(--sl-color-gray-2);
+  }
+
+  .library__platforms {
+    font-size: 0.875rem;
+    line-height: 1.4;
+    color: var(--sl-color-gray-3);
+  }
+
+  .library__arrow {
+    margin-top: 0.5rem;
+    color: var(--sl-color-gray-4);
+    transition: transform 0.15s ease, color 0.15s ease;
+  }
+
+  .library a:hover .library__title,
+  .library a:hover .library__arrow {
+    color: var(--sl-color-text-accent);
+  }
+
+  .library a:hover .library__arrow {
+    transform: translateX(3px);
+  }
+
+  @media (max-width: 34rem) {
+    .library a {
+      grid-template-columns: 3.75rem minmax(0, 1fr);
+      gap: 1rem;
+    }
+
+    .library__count strong {
+      font-size: 1.75rem;
+    }
+
+    .library__arrow {
+      display: none;
+    }
+  }
+</style>

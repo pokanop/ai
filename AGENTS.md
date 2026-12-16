@@ -35,7 +35,7 @@ There is no `package-lock.json`, no `npm` scripts beyond what's in `package.json
 
 | Site page | Source file |
 |---|---|
-| Homepage (`/ai/`) | `README.md` |
+| Homepage (`/ai/`) | Hero + library index built by `generateHomeMdx` in `sync-docs.mjs` (counts come from the files on disk), followed by `README.md` prose |
 | Contributing | `CONTRIBUTING.md` |
 | Platform Guide | `## Platform Guide` section of `prompts/images/README.md` |
 | Image prompt style page | `prompts/images/styles/<slug>.md` |
@@ -43,6 +43,16 @@ There is no `package-lock.json`, no `npm` scripts beyond what's in `package.json
 | Individual skill page | `skills/<name>/SKILL.md` |
 
 After changing any source `.md`, run `bun run sync` to regenerate, or just `bun run dev`.
+
+## Site design
+
+The look of the site lives in three places — change it there, not in generated MDX:
+
+- `src/styles/custom.css` — the theme: colour tokens for dark and light, type scale, and overrides for Starlight's chrome (sidebar, table of contents, tabs, tables, asides). Starlight's own CSS is in cascade layers, so rules here win without `!important`.
+- `src/components/` — the page furniture `sync-docs.mjs` emits: `StyleHero` (sample image/video/audio, description, best-for, the sample's prompt), `PromptBlock` (one copyable prompt), `Gallery` + `GalleryCard` (index and related-style grids), `SkillHeader` (install command and trigger phrases), `Hero` + `LibraryIndex` (homepage), `CopyButton` (shared).
+- `astro.config.mjs` — fonts (self-hosted via `@fontsource-variable/*`, listed in `customCss`), code-block theme (`expressiveCode`), and the `Hero` component override.
+
+Conventions: use the tokens (`--sl-color-*`, `--line`, `--surface`, `--mark`, `--font-display`) rather than literal colours so both themes stay in step; `--mark` (vermilion) is reserved for `[PLACEHOLDER]` slots and featured markers; verify changes in both themes and at phone width. Source `.md` headings may keep their leading emoji for GitHub — `tidyHeadings` in `sync-docs.mjs` strips them for the site.
 
 ## Adding a new image-prompt style (non-obvious)
 
