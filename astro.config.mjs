@@ -1,24 +1,34 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import react from '@astrojs/react';
+import { unified } from '@astrojs/markdown-remark';
 
 export default defineConfig({
   site: 'https://pokanop.github.io',
   base: '/ai',
-  // Every docs page is generated as .mdx (see scripts/sync-docs.mjs). Astro's
-  // GFM default (tables, strikethrough, task lists, autolinks) is applied as a
-  // parameter default inside the .md-only markdown processor, so it never
-  // reaches @astrojs/mdx — which reads config.markdown.gfm directly and finds it
-  // unset. The result is GFM tables rendering as literal "| ... |" text on the
-  // live site. Setting it explicitly makes remark-gfm run for the .mdx pipeline.
+  // Astro 7 and Starlight 0.43 changed three defaults that alter the rendered
+  // pages. All three are pinned to the previous behaviour so the security
+  // upgrade ships no visual or content diff:
   //
-  // Astro warns that markdown.gfm is deprecated in favour of a markdown.processor
-  // (`unified({ gfm: true })`), but @astrojs/mdx 5.x does not yet honour that
-  // processor option — it only fixes .md files, not the .mdx pages this site is
-  // built from (verified: with the processor API the tables still render as raw
-  // text). Revisit once a future @astrojs/mdx reads markdown.processor.
+  // - compressHTML defaults to 'jsx', which strips the whitespace between inline
+  //   elements in our .astro components.
+  // - scopedStyleStrategy: Starlight used to force 'where' and now follows
+  //   Astro's default, 'attribute'. Attribute selectors are more specific, so a
+  //   component's scoped rule starts beating the theme rules in custom.css that
+  //   currently win (the homepage library list would grow from the text measure
+  //   to full width). 'where' keeps scoped styles at their old specificity.
+  // - Sätteri replaced remark/rehype as the Markdown processor. Its smart
+  //   punctuation renders the " -- " used throughout the skill docs as an en dash
+  //   instead of the em dash remark-smartypants produces. unified() keeps the
+  //   remark pipeline (GFM tables/task lists and SmartyPants on by default) for
+  //   both .md and the generated .mdx pages.
+  //
+  // Moving to Sätteri is a deliberate follow-up: it needs the source docs' " -- "
+  // normalised to real em dashes first.
+  compressHTML: true,
+  scopedStyleStrategy: 'where',
   markdown: {
-    gfm: true,
+    processor: unified(),
   },
   integrations: [
     starlight({
@@ -84,62 +94,62 @@ export default defineConfig({
             {
               label: 'Professional & Persona',
               collapsed: true,
-              autogenerate: { directory: 'prompts/images/styles/professional' },
+              items: [{ autogenerate: { directory: 'prompts/images/styles/professional', collapsed: true } }],
             },
             {
               label: 'Toy & Miniature Worlds',
               collapsed: true,
-              autogenerate: { directory: 'prompts/images/styles/toy-miniature' },
+              items: [{ autogenerate: { directory: 'prompts/images/styles/toy-miniature', collapsed: true } }],
             },
             {
               label: 'Animation & Comics',
               collapsed: true,
-              autogenerate: { directory: 'prompts/images/styles/animation-comics' },
+              items: [{ autogenerate: { directory: 'prompts/images/styles/animation-comics', collapsed: true } }],
             },
             {
               label: 'Craft & Materials',
               collapsed: true,
-              autogenerate: { directory: 'prompts/images/styles/craft-materials' },
+              items: [{ autogenerate: { directory: 'prompts/images/styles/craft-materials', collapsed: true } }],
             },
             {
               label: 'Design & Graphic',
               collapsed: true,
-              autogenerate: { directory: 'prompts/images/styles/design-graphic' },
+              items: [{ autogenerate: { directory: 'prompts/images/styles/design-graphic', collapsed: true } }],
             },
             {
               label: 'Retro & Digital',
               collapsed: true,
-              autogenerate: { directory: 'prompts/images/styles/retro-digital' },
+              items: [{ autogenerate: { directory: 'prompts/images/styles/retro-digital', collapsed: true } }],
             },
             {
               label: 'Historical & Cultural Art',
               collapsed: true,
-              autogenerate: { directory: 'prompts/images/styles/historical-cultural' },
+              items: [{ autogenerate: { directory: 'prompts/images/styles/historical-cultural', collapsed: true } }],
             },
             {
               label: 'Fine Art & Surreal',
               collapsed: true,
-              autogenerate: { directory: 'prompts/images/styles/fine-art-surreal' },
+              items: [{ autogenerate: { directory: 'prompts/images/styles/fine-art-surreal', collapsed: true } }],
             },
             {
               label: 'Traditional Art & Sketch',
               collapsed: true,
-              autogenerate: { directory: 'prompts/images/styles/traditional-art' },
+              items: [{ autogenerate: { directory: 'prompts/images/styles/traditional-art', collapsed: true } }],
             },
             {
               label: 'Photography & Imaging',
               collapsed: true,
-              autogenerate: { directory: 'prompts/images/styles/photography' },
+              items: [{ autogenerate: { directory: 'prompts/images/styles/photography', collapsed: true } }],
             },
             {
               label: 'Scientific & Technical',
               collapsed: true,
-              autogenerate: { directory: 'prompts/images/styles/scientific-technical' },
+              items: [{ autogenerate: { directory: 'prompts/images/styles/scientific-technical', collapsed: true } }],
             },
             {
               label: 'Speculative & Futurism',
               collapsed: true,
-              autogenerate: { directory: 'prompts/images/styles/speculative-futurism' },
+              items: [{ autogenerate: { directory: 'prompts/images/styles/speculative-futurism', collapsed: true } }],
             },
           ],
         },
@@ -151,7 +161,7 @@ export default defineConfig({
             {
               label: 'Styles',
               collapsed: true,
-              autogenerate: { directory: 'prompts/videos/styles' },
+              items: [{ autogenerate: { directory: 'prompts/videos/styles', collapsed: true } }],
             },
           ],
         },
@@ -163,7 +173,7 @@ export default defineConfig({
             {
               label: 'Styles',
               collapsed: true,
-              autogenerate: { directory: 'prompts/audio/styles' },
+              items: [{ autogenerate: { directory: 'prompts/audio/styles', collapsed: true } }],
             },
           ],
         },
@@ -175,7 +185,7 @@ export default defineConfig({
             {
               label: 'Templates',
               collapsed: true,
-              autogenerate: { directory: 'prompts/text/styles' },
+              items: [{ autogenerate: { directory: 'prompts/text/styles', collapsed: true } }],
             },
           ],
         },
@@ -187,7 +197,7 @@ export default defineConfig({
             {
               label: 'Skills',
               collapsed: true,
-              autogenerate: { directory: 'skills/docs' },
+              items: [{ autogenerate: { directory: 'skills/docs', collapsed: true } }],
             },
           ],
         },
@@ -199,12 +209,12 @@ export default defineConfig({
             {
               label: 'Dark Mode Toggle',
               collapsed: true,
-              autogenerate: { directory: 'examples/dark-mode-toggle' },
+              items: [{ autogenerate: { directory: 'examples/dark-mode-toggle', collapsed: true } }],
             },
             {
               label: 'Security Review Remediation',
               collapsed: true,
-              autogenerate: { directory: 'examples/security-review-remediation' },
+              items: [{ autogenerate: { directory: 'examples/security-review-remediation', collapsed: true } }],
             },
           ],
         },

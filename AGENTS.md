@@ -21,6 +21,8 @@ Enforced by `.cursor/rules/use-bun-instead-of-node-vite-npm-pnpm.mdc`. CI also u
 
 There is no `package-lock.json`, no `npm` scripts beyond what's in `package.json`.
 
+Node.js is still required at build time: the `astro` CLI runs under Node, and Astro 7 refuses to start on anything older than **22.23.4** (CI uses Node 24). `bun run sync` and `bun run validate` need only Bun.
+
 ## Build pipeline and generated paths (read this before editing)
 
 `scripts/sync-docs.mjs` transforms source `.md` files into `.mdx` pages that Starlight then builds. `bun run dev` and `bun run build` both invoke it first.
