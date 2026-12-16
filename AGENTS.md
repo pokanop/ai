@@ -21,6 +21,8 @@ Enforced by `.cursor/rules/use-bun-instead-of-node-vite-npm-pnpm.mdc`. CI also u
 
 There is no `package-lock.json`, no `npm` scripts beyond what's in `package.json`.
 
+Node.js is still required at build time: the `astro` CLI runs under Node, and Astro 7 refuses to start on anything older than **22.23.4** (CI uses Node 24). `bun run sync`, `bun run validate`, and `bun run test` need only Bun.
+
 ## Build pipeline and generated paths (read this before editing)
 
 `scripts/sync-docs.mjs` transforms source `.md` files into `.mdx` pages that Starlight then builds. `bun run dev` and `bun run build` both invoke it first.
@@ -78,8 +80,9 @@ See `skills/README.md` for the catalog and the chained workflow (`idea-to-prd �
 
 ## Quality gates
 
-There are none configured. No `lint`, `test`, `typecheck`, or `format` scripts exist — don't fabricate them. The only meaningful verification commands are:
+No `lint`, `typecheck`, or `format` scripts exist — don't fabricate them. The only meaningful verification commands are:
 
+- `bun run test` — `bun:test` unit tests for the escaping helpers in `scripts/sanitize.mjs` (the only tests in the repo; runs in CI)
 - `bun run build` — full sync + Astro build; fails on bad MDX, broken frontmatter, or missing content
 - `python3 scripts/verify-placeholders.py` — flags image paths referenced in `.md` files that don't exist on disk
 - `python3 scripts/resize-image.py -i <path>` — normalizes image heights (400px landscape / 500px portrait); requires Pillow

@@ -15,6 +15,7 @@
 import { readFileSync, writeFileSync, mkdirSync, cpSync, existsSync, readdirSync, statSync, rmSync } from 'fs';
 import { join, dirname, basename, relative, resolve } from 'path';
 import { buildSkillsIndex, serializeIndex, INDEX_PATH, INDEX_REL } from './skills-index.mjs';
+import { stripHtmlComments, yamlString } from './sanitize.mjs';
 
 const ROOT = resolve(dirname(new URL(import.meta.url).pathname), '..');
 const DOCS_OUT = join(ROOT, 'src', 'content', 'docs');
@@ -596,8 +597,7 @@ function generateImagePromptMdx(data) {
   lines.push('---');
   lines.push(`title: "${escapeForJsx(data.title)}"`);
   if (data.description) {
-    const desc = data.description.substring(0, 160).replace(/"/g, '\\"');
-    lines.push(`description: "${desc}"`);
+    lines.push(`description: ${yamlString(data.description.substring(0, 160))}`);
   }
   if (data.sidebarOrder) {
     lines.push('sidebar:');
@@ -1268,8 +1268,7 @@ function generatePromptTypeStyleMdx(content, title, type, slug) {
   lines.push('---');
   lines.push(`title: "${escapeForJsx(title)}"`);
   if (data.description) {
-    const desc = data.description.substring(0, 160).replace(/"/g, '\\"');
-    lines.push(`description: "${desc}"`);
+    lines.push(`description: ${yamlString(data.description.substring(0, 160))}`);
   }
   const order = (TYPE_STYLE_ORDER[type] || []).indexOf(slug) + 1;
   if (order > 0) {
@@ -1438,7 +1437,7 @@ function rewriteExampleLinks(content, dirPath) {
 function generateExampleMdx(content, dirPath, slug) {
   let title = titleFromSlug(slug);
   // HTML comments are invalid in MDX; drop them (they may precede the H1).
-  let body = content.replace(/<!--[\s\S]*?-->\n?/g, '').replace(/^\s+/, '');
+  let body = stripHtmlComments(content).replace(/^\s+/, '');
   const lead = body.match(/^#\s+(.+?)[ \t]*\r?\n/);
   if (lead) {
     title = lead[1].trim();
