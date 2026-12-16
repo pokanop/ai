@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { stripHtmlComments, yamlString } from './sanitize.mjs';
+import { escapeForMdx, stripHtmlComments, yamlString } from './sanitize.mjs';
 
 // Parse the scalar the way Astro reads the generated frontmatter.
 const roundTrip = value => Bun.YAML.parse(`description: ${yamlString(value)}\ntitle: "kept"`);
@@ -43,5 +43,34 @@ describe('stripHtmlComments', () => {
   test('leaves text without comments untouched', () => {
     const text = 'a < b and `<!` is not a comment -->';
     expect(stripHtmlComments(text)).toBe(text);
+  });
+});
+
+describe('escapeForMdx', () => {
+  test.each([
+    ['skills/<name>/', '[x](skills/idea-to-prd/)', '[x](/ai/skills/docs/idea-to-prd/)'],
+    ['prompts/images/README.md', '[x](prompts/images/README.md)', '[x](/ai/prompts/images/)'],
+    ['prompts/<type>/', '[x](prompts/videos/)', '[x](/ai/prompts/videos/)'],
+    ['CONTRIBUTING.md', '[x](CONTRIBUTING.md)', '[x](/ai/contributing/)'],
+    ['skills/README.md', '[x](skills/README.md)', '[x](/ai/skills/)'],
+    ['assets/ image', '![a](assets/foo.png)', '![a](/ai/assets/foo.png)'],
+    ['../../../assets/ image', '![a](../../../assets/foo.png)', '![a](/ai/assets/foo.png)'],
+    ['assets/ src attribute', '<img src="assets/foo.svg">', '<img src="/ai/assets/foo.svg" />'],
+  ])('rewrites %s', (_name, src, expected) => {
+    expect(escapeForMdx(src)).toBe(expected);
+  });
+
+  test('self-closes <br> and <img> case-insensitively, leaving closed ones alone', () => {
+    expect(escapeForMdx('a<BR>b<br>c<br />d<img src="/x.png">e<img src="/y.png" />f')).toBe(
+      'a<br />b<br />c<br />d<img src="/x.png" />e<img src="/y.png" />f',
+    );
+  });
+
+  test('is idempotent and leaves absolute, anchor and external links alone', () => {
+    const alreadyFixed = '[a](/ai/skills/) [b](#anchor) [c](https://example.com/LICENSE) [d](LICENSE.md)';
+    expect(escapeForMdx(alreadyFixed)).toBe(alreadyFixed);
+    const src = 'see [LICENSE](LICENSE) and [CONTRIBUTING.md](CONTRIBUTING.md)';
+    const once = escapeForMdx(src);
+    expect(escapeForMdx(once)).toBe(once);
   });
 });

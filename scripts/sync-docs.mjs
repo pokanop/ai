@@ -15,7 +15,7 @@
 import { readFileSync, writeFileSync, mkdirSync, cpSync, existsSync, readdirSync, statSync, rmSync } from 'fs';
 import { join, dirname, basename, relative, resolve } from 'path';
 import { buildSkillsIndex, serializeIndex, INDEX_PATH, INDEX_REL } from './skills-index.mjs';
-import { stripHtmlComments, yamlString } from './sanitize.mjs';
+import { stripHtmlComments, yamlString, escapeForMdx } from './sanitize.mjs';
 
 const ROOT = resolve(dirname(new URL(import.meta.url).pathname), '..');
 const DOCS_OUT = join(ROOT, 'src', 'content', 'docs');
@@ -198,31 +198,6 @@ function escapeForJsx(str) {
     .replace(/\}/g, '&rbrace;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
-}
-
-function escapeForMdx(content) {
-  let fixed = content;
-  // Self-close <br> tags
-  fixed = fixed.replace(/<br\s*>/gi, '<br />');
-  // Self-close <img> tags that aren't already
-  fixed = fixed.replace(/<img([^>]*[^/])>/gi, '<img$1 />');
-  // Fix relative asset paths in HTML src attributes: src="assets/..." -> src="/ai/assets/..."
-  fixed = fixed.replace(/src="assets\//g, 'src="/ai/assets/');
-  // Fix relative asset paths in markdown images: (assets/...) -> (/ai/assets/...)
-  fixed = fixed.replace(/\]\(assets\//g, '](/ai/assets/');
-  // Fix relative asset paths with ../ traversal
-  fixed = fixed.replace(/\]\(\.\.\/\.\.\/\.\.\/assets\//g, '](/ai/assets/');
-  // Rewrite internal skill links: (skills/skill-name/) -> (/ai/skills/docs/skill-name/)
-  fixed = fixed.replace(/\]\(skills\/([a-z0-9-]+)\/\)/g, '](/ai/skills/docs/$1/)');
-  // Rewrite prompts/images/README.md -> /ai/prompts/images/
-  fixed = fixed.replace(/\]\(prompts\/images\/README\.md\)/g, '](/ai/prompts/images/)');
-  // Rewrite prompts/type/ links -> /ai/prompts/type/
-  fixed = fixed.replace(/\]\(prompts\/(videos|audio|text)\/\)/g, '](/ai/prompts/$1/)');
-  // Rewrite CONTRIBUTING.md -> /ai/contributing/
-  fixed = fixed.replace(/\]\(CONTRIBUTING\.md\)/g, '](/ai/contributing/)');
-  // Rewrite skills/README.md -> /ai/skills/
-  fixed = fixed.replace(/\]\(skills\/README\.md\)/g, '](/ai/skills/)');
-  return fixed;
 }
 
 // Reference docs are published one page per file at
