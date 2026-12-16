@@ -863,8 +863,8 @@ const HOME_PLATES = [
 ];
 
 // Homepage: a designed hero and library index, followed by the README's prose.
-// The README opens with GitHub presentation (centred logo, banner, badges, an
-// HTML feature table) that doesn't belong on the site, so that is dropped and
+// The README opens with GitHub presentation (centred logo, badges, a
+// feature table) that doesn't belong on the site, so that is dropped and
 // replaced with components fed by real counts from this build.
 function generateHomeMdx(readme, counts) {
   const imagesDir = join(ROOT, 'prompts', 'images', 'styles');
