@@ -863,8 +863,8 @@ const HOME_PLATES = [
 ];
 
 // Homepage: a designed hero and library index, followed by the README's prose.
-// The README opens with GitHub presentation (centred logo, banner, badges, an
-// HTML feature table) that doesn't belong on the site, so that is dropped and
+// The README opens with GitHub presentation (centred logo, badges, a
+// feature table) that doesn't belong on the site, so that is dropped and
 // replaced with components fed by real counts from this build.
 function generateHomeMdx(readme, counts) {
   const imagesDir = join(ROOT, 'prompts', 'images', 'styles');
@@ -913,10 +913,9 @@ function generateHomeMdx(readme, counts) {
 
   // README prose, minus the GitHub-only presentation.
   let body = readme;
-  body = body.replace(/^\s*<div align="center">[\s\S]*?<\/div>\s*(?:---\s*)?/, '');   // logo, banner, badges
+  body = body.replace(/^\s*<div align="center">[\s\S]*?<\/div>\s*(?:---\s*)?/, '');   // logo, badges
   body = body.replace(/^# .+\n/, '');
-  body = body.replace(/## What's Inside\n[\s\S]*?(?=\n## )/, '');                      // HTML feature table
-  body = body.replace(/^\s*<img src="assets\/(?:logo|hero-banner|features-icons|icon-[a-z]+)\.svg"[^>]*>\s*$/gm, '');
+  body = body.replace(/## What's Inside\n[\s\S]*?(?=\n## )/, '');                      // feature table
   body = body.replace(/^\s*<\/?div[^>]*>\s*$/gm, '');
   body = body.replace(/(?:^---\s*\n\s*)+/, '');                                         // leading rule
   body = body.replace(/\n{3,}/g, '\n\n');

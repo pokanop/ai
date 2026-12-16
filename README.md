@@ -1,14 +1,15 @@
 <div align="center">
 
-<img src="assets/logo.svg" alt="AI Prompts Logo" width="200" height="200">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="src/assets/logo-dark.svg">
+  <img src="src/assets/logo-light.svg" alt="AI Prompts &amp; Skills" width="144" height="144">
+</picture>
 
 # AI Prompts & Skills
 
 **The Ultimate Foundation for AI-Powered Creativity**
 
 *A curated collection of expertly crafted prompts and agent skills for every AI use case*
-
-<img src="assets/hero-banner.svg" alt="Hero Banner" width="100%">
 
 [![skills.sh](https://skills.sh/b/pokanop/ai)](https://skills.sh/pokanop/ai)
 [![License](https://img.shields.io/badge/License-MIT-purple.svg)](LICENSE)
@@ -43,80 +44,19 @@ Plenty of collections offer prompts or agent skills. This one is built on three 
 
 ## What's Inside
 
-<table>
-<tr>
-<td width="50%" valign="top">
+| Library | What you get | Platforms |
+|---------|--------------|----------|
+| **[Image prompts](prompts/images/)** | Style packs from cinematic headshots to ukiyo-e woodblock — every style shown with the image it produced | Nano Banana 2 · ChatGPT · Midjourney · Stable Diffusion |
+| **[Video prompts](prompts/videos/)** | Shot-by-shot prompts with camera moves, timing and native audio cues, each with a generated clip | Veo 3.1 · Sora 2 · Runway · Kling · Pika |
+| **[Audio prompts](prompts/audio/)** | Songs, scores, voiceover, character voices and sound effects, each with a recording | Suno · Udio · ElevenLabs |
+| **[Text prompts](prompts/text/)** | System prompts, creative writing, technical documentation, marketing copy, research and summarisation templates, plus a prompt-engineering guide | Claude · ChatGPT · Gemini · open models |
+| **[Agent skills](skills/)** | A software-delivery workflow for coding agents — idea to PRD, design, tasks, code, review and release — that leaves reviewable files behind | Claude Code · Codex · Cursor · Devin |
 
-### Image Generation
-
-<img src="assets/features-icons.svg" alt="Images" width="80">
-
-Prompts optimized for:
-- **Nano Banana 2** - Fast, high-fidelity image generation
-- **DALL-E 3** - Photorealistic & artistic outputs
-- **Midjourney** - Stylized creative imagery
-- **Stable Diffusion** - Fine-tuned control
-
-[`prompts/images/`](prompts/images/README.md)
-
-</td>
-<td width="50%" valign="top">
-
-### Video Creation 🚧 Coming soon
-
-<img src="assets/icon-video.svg" alt="Videos" width="80">
-
-Master prompts for:
-- **Veo 3.1** - Google's video AI with native audio
-- **Sora 2** - OpenAI's realistic video + audio
-- **Runway Gen-4** - Cinematic image-to-video
-- **Kling & Pika** - Motion and keyframe control
-
-`prompts/videos/` — coming soon
-
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-
-### Audio & Voice 🚧 Coming soon
-
-<img src="assets/icon-audio.svg" alt="Audio" width="80">
-
-Prompts for:
-- **Music generation** - Original compositions
-- **Voice synthesis** - Natural speech patterns
-- **Sound effects** - Immersive audio design
-- **Podcast content** - Engaging scripts
-
-`prompts/audio/` — coming soon
-
-</td>
-<td width="50%" valign="top">
-
-### Text & Content 🚧 Coming soon
-
-<img src="assets/icon-code.svg" alt="Code" width="80">
-
-Expert prompts for:
-- **Creative writing** - Stories, poetry, scripts
-- **Technical documentation** - Clear, concise guides
-- **Marketing copy** - Conversion-focused content
-- **Research synthesis** - Academic excellence
-
-`prompts/text/` — coming soon
-
-</td>
-</tr>
-</table>
+Every prompt uses `[PLACEHOLDERS]` you swap for your own subject, and each library's README opens with a platform guide explaining how the same prompt adapts to each model.
 
 ---
 
 ## Agentic Skills
-
-<div align="center">
-<img src="assets/icon-agents.svg" alt="Agents" width="100">
-</div>
 
 Skills in this repository follow the **[Agent Skills Specification](https://agentskills.io/specification)** — an open format for giving AI agents new capabilities and expertise. Skills are discoverable and installable via the [skills.sh](https://skills.sh) registry.
 
@@ -207,7 +147,7 @@ Detailed instructions and guidance for the agent...
 npx skills add pokanop/ai
 ```
 
-Supported by: Claude Code, Cursor, Windsurf, OpenCode, GitHub Copilot, OpenHands, and more.
+Supported by: Claude Code, Codex, Cursor, Devin, and [70+ other agents](https://github.com/vercel-labs/skills#supported-agents).
 
 See the [Agent Skills Specification](https://agentskills.io/specification) for the complete format reference.
 
@@ -217,30 +157,23 @@ See the [Agent Skills Specification](https://agentskills.io/specification) for t
 
 ```
 ai/
-├── assets/                 # SVGs, images, and visual resources
-│   ├── logo.svg
-│   ├── hero-banner.svg
-│   ├── features-icons.svg
-│   ├── icon-video.svg
-│   ├── icon-audio.svg
-│   ├── icon-agents.svg
-│   └── icon-code.svg
 ├── prompts/
-│   └── images/            # Image generation prompts (videos, audio, text coming soon)
-├── skills/                # Agent Skills (agentskills.io format)
-│   ├── code-review/
-│   ├── debug-and-fix/
-│   ├── design-to-tasks/
-│   ├── idea-to-prd/
-│   ├── next-step/
-│   ├── performance-review/
-│   ├── plan-retrospective/
-│   ├── prd-to-design/
-│   ├── refactor/
-│   ├── release-checklist/
-│   ├── security-review/
-│   ├── tasks-to-code/
-│   └── ui-design-audit/
+│   ├── images/            # Image prompt styles — one markdown file per style, plus a README
+│   ├── videos/            # Video prompt styles
+│   ├── audio/             # Audio prompt styles
+│   └── text/              # Text prompt templates
+├── skills/                # Agent skills (agentskills.io format) — one directory per skill
+│   ├── skill-name/        # SKILL.md, plus optional scripts/, references/ and assets/
+│   ├── _shared/           # Conventions, verification gates and plan scripts used by every skill
+│   └── index.json         # Machine-readable catalog generated from each SKILL.md
+├── examples/              # Worked examples: the skills applied end to end, with the artifacts they produce
+├── evals/                 # Scenarios and a runner that grade skill outputs
+├── assets/                # Sample images, poster frames and audio/video clips shown on the site
+├── scripts/               # Docs generator, skills validator, link and image checks
+├── src/                   # Astro/Starlight docs site (components, styles, logo)
+├── public/                # Favicons for the docs site
+├── CONTRIBUTING.md
+├── LICENSE
 └── README.md
 ```
 
@@ -254,7 +187,7 @@ ai/
 # Clone the repository
 git clone https://github.com/pokanop/ai.git
 
-# Navigate to your use case
+# Navigate to a prompt library (images, videos, audio or text)
 cd ai/prompts/images
 ```
 
@@ -363,8 +296,6 @@ Made with care for the AI community
 **Star this repo if you find it useful!**
 
 [Report Bug](https://github.com/pokanop/ai/issues) · [Request Feature](https://github.com/pokanop/ai/issues) · [Join Discussion](https://github.com/pokanop/ai/discussions)
-
-<img src="assets/logo.svg" alt="AI Prompts" width="60" height="60">
 
 *Building the future of AI, one prompt at a time*
 

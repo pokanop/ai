@@ -97,4 +97,4 @@ TypeScript is `astro/tsconfigs/strict` but there's no standalone typecheck scrip
 
 - Don't commit `node_modules/`, `dist/`, `.astro/`, `src/content/docs/`, `public/assets/` — all gitignored intentionally. `bun.lock` IS committed — keep it in sync by committing it after any dependency change.
 - Don't edit generated `.mdx` under `src/content/docs/` — edit the source `.md` and re-run sync.
-- Don't add a new prompts type (`videos`/`audio`/`text`) without also wiring it in `sync-docs.mjs` (currently placeholders) and `astro.config.mjs` sidebar.
+- Don't add a new prompts type without also wiring it in `sync-docs.mjs` (the `videos`/`audio`/`text` branches show how) and the `astro.config.mjs` sidebar.
