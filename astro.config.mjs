@@ -1,14 +1,13 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import react from '@astrojs/react';
-import { unified } from '@astrojs/markdown-remark';
 
 export default defineConfig({
   site: 'https://pokanop.github.io',
   base: '/ai',
-  // Astro 7 and Starlight 0.43 changed three defaults that alter the rendered
-  // pages. All three are pinned to the previous behaviour so the security
-  // upgrade ships no visual or content diff:
+  // Astro 7 and Starlight 0.43 changed two defaults that alter the rendered
+  // pages. Both are pinned to the previous behaviour so the site keeps the
+  // look it had before the security upgrade:
   //
   // - compressHTML defaults to 'jsx', which strips the whitespace between inline
   //   elements in our .astro components.
@@ -17,19 +16,13 @@ export default defineConfig({
   //   component's scoped rule starts beating the theme rules in custom.css that
   //   currently win (the homepage library list would grow from the text measure
   //   to full width). 'where' keeps scoped styles at their old specificity.
-  // - Sätteri replaced remark/rehype as the Markdown processor. Its smart
-  //   punctuation renders the " -- " used throughout the skill docs as an en dash
-  //   instead of the em dash remark-smartypants produces. unified() keeps the
-  //   remark pipeline (GFM tables/task lists and SmartyPants on by default) for
-  //   both .md and the generated .mdx pages.
   //
-  // Moving to Sätteri is a deliberate follow-up: it needs the source docs' " -- "
-  // normalised to real em dashes first.
+  // Markdown runs through Astro 7's default processor, Sätteri (GFM and smart
+  // punctuation on). Its smart punctuation turns a spaced " -- " into an en
+  // dash, so the source docs spell em dashes as " — " rather than relying on
+  // the old remark-smartypants " -- " shortcut.
   compressHTML: true,
   scopedStyleStrategy: 'where',
-  markdown: {
-    processor: unified(),
-  },
   integrations: [
     starlight({
       title: 'AI Prompts & Skills',

@@ -46,6 +46,8 @@ Node.js is still required at build time: the `astro` CLI runs under Node, and As
 
 After changing any source `.md`, run `bun run sync` to regenerate, or just `bun run dev`.
 
+Spell em dashes as ` — ` in Markdown prose (as the skill docs do). The site renders Markdown with Sätteri, whose smart punctuation turns a spaced ` -- ` into an en dash; ` --` inside code spans and fences is left alone.
+
 ## Site design
 
 The look of the site lives in three places — change it there, not in generated MDX:
