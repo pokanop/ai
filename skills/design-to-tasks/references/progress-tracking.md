@@ -8,10 +8,10 @@ The canonical task status markers and their meanings — `[ ]`, `[~]`, `[x]`, `[
 
 ### Status Rules
 
-1. **Only one "In Progress" per person** -- If working alone, only one task should be `[~]` at a time. Finish or block it before starting another.
-2. **Blocked requires a reason** -- Always add a note explaining what is blocking and what needs to happen to unblock.
-3. **Skipped requires a reason** -- Always add a note explaining why the task was skipped and referencing any PRD change or decision.
-4. **Completed means verified** -- Do not mark `[x]` until acceptance criteria sub-checkboxes are all checked.
+1. **Only one "In Progress" per person** — If working alone, only one task should be `[~]` at a time. Finish or block it before starting another.
+2. **Blocked requires a reason** — Always add a note explaining what is blocking and what needs to happen to unblock.
+3. **Skipped requires a reason** — Always add a note explaining why the task was skipped and referencing any PRD change or decision.
+4. **Completed means verified** — Do not mark `[x]` until acceptance criteria sub-checkboxes are all checked.
 
 Rules 1-3 are machine-checkable. The bundled `plan-validate.py` helper (in
 `_shared/scripts/`) flags `multiple-in-progress`, `blocked-missing-note`, and

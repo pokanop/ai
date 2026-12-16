@@ -158,9 +158,9 @@ The bar for a mid-implementation design change is evidence, not preference — "
 
 ## References
 
-- [references/design-schema.md](references/design-schema.md) -- Full design-document structure with section-by-section guidance
-- [references/adr-template.md](references/adr-template.md) -- Architecture Decision Record template, numbering, and status lifecycle
-- [references/tradeoff-rubric.md](references/tradeoff-rubric.md) -- How to evaluate alternatives and decide when a choice warrants an ADR
-- [../idea-to-prd/references/codebase-discovery.md](../idea-to-prd/references/codebase-discovery.md) -- Checklist for understanding the existing architecture before designing (shared reference)
-- [../_shared/references/conventions.md](../_shared/references/conventions.md) -- Shared priority, labels, and the `plans/` layout (single source of truth)
-- [../_shared/references/verification-gates.md](../_shared/references/verification-gates.md) -- Evidence-before-claims gate discipline and anti-rationalization table (shared reference)
+- [references/design-schema.md](references/design-schema.md) — Full design-document structure with section-by-section guidance
+- [references/adr-template.md](references/adr-template.md) — Architecture Decision Record template, numbering, and status lifecycle
+- [references/tradeoff-rubric.md](references/tradeoff-rubric.md) — How to evaluate alternatives and decide when a choice warrants an ADR
+- [../idea-to-prd/references/codebase-discovery.md](../idea-to-prd/references/codebase-discovery.md) — Checklist for understanding the existing architecture before designing (shared reference)
+- [../_shared/references/conventions.md](../_shared/references/conventions.md) — Shared priority, labels, and the `plans/` layout (single source of truth)
+- [../_shared/references/verification-gates.md](../_shared/references/verification-gates.md) — Evidence-before-claims gate discipline and anti-rationalization table (shared reference)

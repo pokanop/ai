@@ -61,13 +61,13 @@ Create one section per implementation phase from the PRD. Each phase section fol
 
 Within each phase, group related tasks logically. Common groupings:
 
-- **Data Layer** -- Schema changes, migrations, models
-- **Backend / API** -- Server logic, endpoints, services
-- **Frontend / UI** -- Components, pages, interactions
-- **Integration** -- Connecting components, third-party services
-- **Testing** -- Unit, integration, e2e tests for this phase
-- **Infrastructure** -- CI/CD changes, configuration, deployment
-- **Documentation** -- API docs, user-facing docs, runbooks
+- **Data Layer** — Schema changes, migrations, models
+- **Backend / API** — Server logic, endpoints, services
+- **Frontend / UI** — Components, pages, interactions
+- **Integration** — Connecting components, third-party services
+- **Testing** — Unit, integration, e2e tests for this phase
+- **Infrastructure** — CI/CD changes, configuration, deployment
+- **Documentation** — API docs, user-facing docs, runbooks
 
 Not every group is needed in every phase. Only include groups that have tasks.
 
@@ -108,14 +108,14 @@ Use hierarchical numbering for easy reference:
 - Reference format in dependencies: "Task 1.3" or "Tasks 1.3, 1.4"
 
 **ID stability rules:**
-- Once a task ID is assigned, it is **immutable** -- never renumber existing tasks
+- Once a task ID is assigned, it is **immutable** — never renumber existing tasks
 - When adding new tasks, use the next available number in that phase (e.g., if Phase 1 has tasks 1.1-1.8, the next task is 1.9)
-- When removing or skipping tasks, leave the ID gap -- do not backfill
+- When removing or skipping tasks, leave the ID gap — do not backfill
 - This ensures that references in notes, commits, and conversations remain valid
 
 ### Phase Completion Task
 
-Every phase must end with a verification task that runs **all** quality gates additively. List every check command the project has -- do not omit any:
+Every phase must end with a verification task that runs **all** quality gates additively. List every check command the project has — do not omit any:
 
 ```markdown
 - [ ] **Phase N verification: integration test and quality gates** `[P0]` `[M]`
@@ -182,7 +182,7 @@ List any PRD open questions that affect task planning and what happens if they r
 
 ## 6. Requirements Coverage Matrix
 
-Verify that every PRD requirement is covered by at least one task. This matrix is the traceability backbone -- include it in every task document.
+Verify that every PRD requirement is covered by at least one task. This matrix is the traceability backbone — include it in every task document.
 
 ```markdown
 ## Requirements Coverage
@@ -203,7 +203,7 @@ Verify that every PRD requirement is covered by at least one task. This matrix i
 
 ## 7. Future Considerations (Optional)
 
-Tasks that are explicitly out of scope for this PRD but were noticed during decomposition. These are NOT tracked for progress -- they are informational.
+Tasks that are explicitly out of scope for this PRD but were noticed during decomposition. These are NOT tracked for progress — they are informational.
 
 ```markdown
 ## Future Considerations

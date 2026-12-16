@@ -1,6 +1,6 @@
 # PRD Document Schema
 
-Write the PRD to `plans/<dasherized-name>/prd.md`. Use this schema as the output structure. Every section is required unless marked optional. Adapt depth to match project complexity -- a small utility needs less detail than a distributed system.
+Write the PRD to `plans/<dasherized-name>/prd.md`. Use this schema as the output structure. Every section is required unless marked optional. Adapt depth to match project complexity — a small utility needs less detail than a distributed system.
 
 ## 1. Executive Summary
 
@@ -75,7 +75,7 @@ Numbered list using the label prefix **NFR-N** (e.g., NFR-1, NFR-2). Cover perfo
 
 ### Approach
 
-Describe the solution at a conceptual level. Explain the "why" behind the approach -- what trade-offs were considered and why this direction was chosen.
+Describe the solution at a conceptual level. Explain the "why" behind the approach — what trade-offs were considered and why this direction was chosen.
 
 ### Key Design Decisions
 
@@ -99,7 +99,7 @@ High-level description of how components interact. Include:
 
 - Reuse existing components and infrastructure before adding new ones
 - New dependencies require explicit justification
-- Design for composability -- components should be independently testable and replaceable
+- Design for composability — components should be independently testable and replaceable
 - Follow existing project conventions for module boundaries and file organization
 
 ### Security Considerations
@@ -166,9 +166,9 @@ If modifying existing systems:
 
 ### Quality Gates
 
-Label each gate with the prefix **QG-N** (e.g., QG-1, QG-2). Quality gates are **additive** -- list every check command the project has and require all of them to pass. Do not pick a subset.
+Label each gate with the prefix **QG-N** (e.g., QG-1, QG-2). Quality gates are **additive** — list every check command the project has and require all of them to pass. Do not pick a subset.
 
-**Detect the project's actual gate commands first.** Identify the package manager / build system (see [Codebase Discovery](codebase-discovery.md)) and read the project's real scripts before writing gates. The commands below are illustrative examples to adapt -- never defaults to copy verbatim.
+**Detect the project's actual gate commands first.** Identify the package manager / build system (see [Codebase Discovery](codebase-discovery.md)) and read the project's real scripts before writing gates. The commands below are illustrative examples to adapt — never defaults to copy verbatim.
 
 Include each discovered command as a separate gate. The placeholder `<package-manager>` stands for the project's tool (for a JS/TS project, `bun`, `npm`, `pnpm`, or `yarn`):
 
@@ -181,7 +181,7 @@ QG-5: `<package-manager> run build` -- Build completes successfully
 QG-6: Code review completed
 ```
 
-Gate commands vary by stack -- map each gate to the project's real toolchain:
+Gate commands vary by stack — map each gate to the project's real toolchain:
 
 | Stack | Type-check | Format | Lint | Test | Build |
 |-------|-----------|--------|------|------|-------|
@@ -193,7 +193,7 @@ Gate commands vary by stack -- map each gate to the project's real toolchain:
 | Swift / iOS | — | `swift-format lint` | `swiftlint` | `swift test` · `xcodebuild test` | `swift build` · `xcodebuild build` |
 | Android | — | `./gradlew spotlessCheck` | `./gradlew lint` | `./gradlew test` | `./gradlew assemble` |
 
-If the project defines `check`, `format`, `lint`, `test`, and `build` commands, all five become quality gates -- skipping any one of them is an error. Not every stack has all five (e.g., Rust has no separate type-check step); include exactly the gates the project actually defines.
+If the project defines `check`, `format`, `lint`, `test`, and `build` commands, all five become quality gates — skipping any one of them is an error. Not every stack has all five (e.g., Rust has no separate type-check step); include exactly the gates the project actually defines.
 
 ## 8. Risks and Mitigations
 

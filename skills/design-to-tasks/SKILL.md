@@ -45,7 +45,7 @@ plans/
 
 - Read `plans/<name>/design.md` first when it exists; otherwise fall back to `plans/<name>/prd.md`. Always read the PRD too — it is the authority for requirements and traceability.
 - Always write the task list to `plans/<name>/tasks.md` in the same directory
-- If `tasks.md` already exists, read it first -- this may be an update, not a fresh generation
+- If `tasks.md` already exists, read it first — this may be an update, not a fresh generation
 - Never modify the design or the PRD. The task list is a derivative artifact.
 
 ## Workflow
@@ -58,24 +58,24 @@ Always read the PRD as well, whether or not a design exists — it is the author
 
 Read and deeply analyze the design and PRD. Extract:
 
-1. **Scope boundaries** -- Goals, non-goals, and explicit constraints
-2. **Requirements inventory** -- Every functional and non-functional requirement
-3. **User stories** -- All stories with their acceptance criteria and priorities (P0, P1, P2)
-4. **Implementation phases** -- The phased rollout plan from the PRD
-5. **Architecture signals** -- Components, integration points, data flows, new dependencies
-6. **Testing requirements** -- Testing strategy and quality gates
-7. **Risks** -- Technical and operational risks that may require dedicated tasks
-8. **Open questions** -- Unresolved items that block or influence tasks
+1. **Scope boundaries** — Goals, non-goals, and explicit constraints
+2. **Requirements inventory** — Every functional and non-functional requirement
+3. **User stories** — All stories with their acceptance criteria and priorities (P0, P1, P2)
+4. **Implementation phases** — The phased rollout plan from the PRD
+5. **Architecture signals** — Components, integration points, data flows, new dependencies
+6. **Testing requirements** — Testing strategy and quality gates
+7. **Risks** — Technical and operational risks that may require dedicated tasks
+8. **Open questions** — Unresolved items that block or influence tasks
 
 If the PRD is missing critical sections or is too vague to decompose, stop and tell the user. Do not fabricate tasks from ambiguous requirements. Ask the user to update the PRD first using the `idea-to-prd` skill.
 
 **Critical sections required for decomposition** (task generation cannot proceed without these):
 
-1. **Goals** -- Without goals, tasks have no direction
-2. **Functional Requirements with FR-N labels** -- Without labeled requirements, tasks cannot be traced
-3. **User Stories with acceptance criteria** -- Without acceptance criteria, tasks have no "done" condition
-4. **Implementation Plan with phases** -- Without phases, tasks cannot be grouped or ordered
-5. **Testing Strategy** -- Without test expectations, verification tasks cannot be defined
+1. **Goals** — Without goals, tasks have no direction
+2. **Functional Requirements with FR-N labels** — Without labeled requirements, tasks cannot be traced
+3. **User Stories with acceptance criteria** — Without acceptance criteria, tasks have no "done" condition
+4. **Implementation Plan with phases** — Without phases, tasks cannot be grouped or ordered
+5. **Testing Strategy** — Without test expectations, verification tasks cannot be defined
 
 If the PRD has requirements but they lack `FR-N`/`NFR-N`/`US-N` labels, number them yourself during analysis and note that you've done so. Traceability is non-negotiable.
 
@@ -85,10 +85,10 @@ If a codebase exists, gather context to make tasks concrete. If the `idea-to-prd
 
 For the full discovery checklist, see the idea-to-prd skill's [codebase-discovery.md](../idea-to-prd/references/codebase-discovery.md). For task decomposition, focus on:
 
-- **Existing patterns** -- How similar features were built before (file locations, naming, module boundaries)
-- **Test patterns** -- Where tests live, how they're structured, what utilities exist
-- **Build and CI** -- What commands exist, what checks will tasks need to pass
-- **Migration patterns** -- How schema changes, data migrations, or feature flags are handled
+- **Existing patterns** — How similar features were built before (file locations, naming, module boundaries)
+- **Test patterns** — Where tests live, how they're structured, what utilities exist
+- **Build and CI** — What commands exist, what checks will tasks need to pass
+- **Migration patterns** — How schema changes, data migrations, or feature flags are handled
 
 This context makes the difference between generic tasks ("add authentication") and actionable tasks ("add auth middleware in `src/middleware/` following the pattern in `rate-limiter.ts`").
 
@@ -96,11 +96,11 @@ This context makes the difference between generic tasks ("add authentication") a
 
 Break the PRD into tasks following the decomposition guide in [references/decomposition-guide.md](references/decomposition-guide.md). Key principles:
 
-1. **Respect PRD phases** -- Tasks are grouped by the implementation phases defined in the PRD
-2. **One deliverable per task** -- Each task produces a single, verifiable output (a file, a test, a migration, a config change)
-3. **Explicit dependencies** -- If task B requires task A, say so
-4. **Testability** -- Every task has a clear "done" condition derived from the PRD's acceptance criteria
-5. **Right-sized** -- Tasks should be completable in a focused work session (roughly 1-4 hours). If a task feels larger, break it down further.
+1. **Respect PRD phases** — Tasks are grouped by the implementation phases defined in the PRD
+2. **One deliverable per task** — Each task produces a single, verifiable output (a file, a test, a migration, a config change)
+3. **Explicit dependencies** — If task B requires task A, say so
+4. **Testability** — Every task has a clear "done" condition derived from the PRD's acceptance criteria
+5. **Right-sized** — Tasks should be completable in a focused work session (roughly 1-4 hours). If a task feels larger, break it down further.
 
 Generate the task list using the schema in [references/task-schema.md](references/task-schema.md).
 
@@ -115,7 +115,7 @@ Generate the task list using the schema in [references/task-schema.md](reference
 Before presenting the task list, validate completeness:
 
 1. **Coverage check**: Build a mental inventory of every `FR-N`, `NFR-N`, `US-N`, and `QG-N` from the PRD. Every item must appear in at least one task's "Requirements" field. If any requirement has no corresponding task, add it or explain why it's covered implicitly.
-2. **Scope check**: Every task must trace back to a PRD requirement. If a task cannot be traced, it is gold-plating -- move it to Future Considerations or remove it.
+2. **Scope check**: Every task must trace back to a PRD requirement. If a task cannot be traced, it is gold-plating — move it to Future Considerations or remove it.
 3. **Dependency check**: No circular dependencies. The critical path must be reasonable.
 4. **Phase check**: Each phase ends with a verification task. Each phase is independently deployable.
 5. **Size check**: No XL tasks remain. All are broken down to L or smaller.
@@ -149,7 +149,7 @@ The task list is a living document. As implementation progresses, the agent (or 
 
 **Status values:** the canonical task status markers (`[ ]`, `[~]`, `[x]`, `[!]`, `[-]`) and their meanings are defined in [shared conventions](../_shared/references/conventions.md#task-status-markers). Use them exactly as written there.
 
-When the user asks to "update tasks", "mark tasks done", "check progress", or "update the task list", read the existing `tasks.md`, apply the requested changes, and write it back. Always preserve the full document structure -- never truncate or drop sections when updating.
+When the user asks to "update tasks", "mark tasks done", "check progress", or "update the task list", read the existing `tasks.md`, apply the requested changes, and write it back. Always preserve the full document structure — never truncate or drop sections when updating.
 
 ## Handling PRD or Design Changes
 
@@ -164,7 +164,7 @@ If the PRD is revised (via `idea-to-prd`'s change protocol) or the design is rev
 
 **Traceability.** Every task must trace back to a specific PRD requirement, user story, or quality gate. If a task cannot be traced, it is either missing from the PRD (flag this) or out of scope (remove it).
 
-**No gold-plating.** Only create tasks for what the PRD requires. Do not add tasks for features, refactors, or improvements not in the PRD. If you see an opportunity, note it in the "Future Considerations" section -- do not add it as a task.
+**No gold-plating.** Only create tasks for what the PRD requires. Do not add tasks for features, refactors, or improvements not in the PRD. If you see an opportunity, note it in the "Future Considerations" section — do not add it as a task.
 
 **Dependencies are first-class.** Incorrect dependency ordering is the most common source of blocked work. Map dependencies carefully and flag circular dependencies as errors.
 
@@ -174,9 +174,9 @@ If the PRD is revised (via `idea-to-prd`'s change protocol) or the design is rev
 
 ## References
 
-- [references/task-schema.md](references/task-schema.md) -- Full task document structure with section-by-section guidance
-- [references/decomposition-guide.md](references/decomposition-guide.md) -- How to break a PRD into well-formed tasks
-- [references/progress-tracking.md](references/progress-tracking.md) -- Status conventions, update workflows, and summary reporting
-- `../_shared/scripts/README.md` -- `plan-validate.py` / `plan-metrics.py`: deterministic task-list validation and metrics
-- [../_shared/references/conventions.md](../_shared/references/conventions.md) -- Shared markers, priority, effort, labels, and the `plans/` layout (single source of truth)
-- [../_shared/references/verification-gates.md](../_shared/references/verification-gates.md) -- Evidence-before-claims gate discipline and anti-rationalization table (shared reference)
+- [references/task-schema.md](references/task-schema.md) — Full task document structure with section-by-section guidance
+- [references/decomposition-guide.md](references/decomposition-guide.md) — How to break a PRD into well-formed tasks
+- [references/progress-tracking.md](references/progress-tracking.md) — Status conventions, update workflows, and summary reporting
+- `../_shared/scripts/README.md` — `plan-validate.py` / `plan-metrics.py`: deterministic task-list validation and metrics
+- [../_shared/references/conventions.md](../_shared/references/conventions.md) — Shared markers, priority, effort, labels, and the `plans/` layout (single source of truth)
+- [../_shared/references/verification-gates.md](../_shared/references/verification-gates.md) — Evidence-before-claims gate discipline and anti-rationalization table (shared reference)

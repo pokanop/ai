@@ -16,7 +16,7 @@ Read the PRD and build an inventory of everything that needs to be implemented. 
 | Quality Gates | QG-N | Each lint, test, format, build check |
 | Risks (with mitigation tasks) | RISK-N | Each risk that requires implementation work |
 
-Keep this inventory as a mental checklist. Every item must appear in at least one task. After generating tasks, cross-reference -- if an FR, NFR, US, or QG has no corresponding task, something is missing.
+Keep this inventory as a mental checklist. Every item must appear in at least one task. After generating tasks, cross-reference — if an FR, NFR, US, or QG has no corresponding task, something is missing.
 
 ### Step 2: Follow the PRD's Phase Structure
 
@@ -42,10 +42,10 @@ Within each phase, break work into layers. Process each layer in order because t
 
 Not all tasks produce code. Include these when needed:
 
-- **Spike / investigation tasks** -- For areas with significant unknowns (e.g., "Evaluate auth providers and recommend one"). Time-box these (S or M effort). A spike's deliverable is a decision or a documented finding, not code.
-- **Design review tasks** -- When architecture decisions need validation before implementation
-- **Stakeholder sign-off tasks** -- When external approval gates exist (e.g., security review, legal review)
-- **Documentation tasks** -- API docs, runbooks, architecture decision records
+- **Spike / investigation tasks** — For areas with significant unknowns (e.g., "Evaluate auth providers and recommend one"). Time-box these (S or M effort). A spike's deliverable is a decision or a documented finding, not code.
+- **Design review tasks** — When architecture decisions need validation before implementation
+- **Stakeholder sign-off tasks** — When external approval gates exist (e.g., security review, legal review)
+- **Documentation tasks** — API docs, runbooks, architecture decision records
 
 **Source**: PRD Open Questions, Risks (unknowns that need investigation)
 
@@ -118,10 +118,10 @@ Not every layer applies to every phase. Skip layers that have no tasks for a giv
 
 When the PRD has many requirements, avoid generating an overwhelming flat task list:
 
-1. **Cluster related requirements** -- Group FRs and USs that touch the same component or data model. Each cluster becomes a task group within its phase.
-2. **Use sub-phases** -- If a single PRD phase has more than 10 tasks, split it into sub-phases (e.g., "Phase 1a: Core data model", "Phase 1b: Basic API").
-3. **Prioritize ruthlessly** -- Implement P0 requirements first within each phase. P1 and P2 tasks should be clearly separated so they can be deferred without blocking the phase verification.
-4. **Consider a "thin vertical slice" approach** -- One complete flow from data layer to UI, then iterate to add breadth.
+1. **Cluster related requirements** — Group FRs and USs that touch the same component or data model. Each cluster becomes a task group within its phase.
+2. **Use sub-phases** — If a single PRD phase has more than 10 tasks, split it into sub-phases (e.g., "Phase 1a: Core data model", "Phase 1b: Basic API").
+3. **Prioritize ruthlessly** — Implement P0 requirements first within each phase. P1 and P2 tasks should be clearly separated so they can be deferred without blocking the phase verification.
+4. **Consider a "thin vertical slice" approach** — One complete flow from data layer to UI, then iterate to add breadth.
 
 ### Step 4: Size Tasks Correctly
 
@@ -154,11 +154,11 @@ Dependencies determine execution order. Get them wrong and work gets blocked.
 
 **Rules for dependencies:**
 
-1. **Only direct dependencies** -- If A depends on B which depends on C, task A's dependency is B, not C
-2. **Be specific** -- "Depends on Task 1.3" not "Depends on data layer being done"
-3. **Cross-phase dependencies** are valid -- A Phase 2 task can depend on a Phase 1 task
-4. **No circular dependencies** -- If you find one, you have a decomposition problem. Re-examine the tasks.
-5. **Minimize dependencies** -- If a task can be done in parallel with another, don't create an artificial dependency
+1. **Only direct dependencies** — If A depends on B which depends on C, task A's dependency is B, not C
+2. **Be specific** — "Depends on Task 1.3" not "Depends on data layer being done"
+3. **Cross-phase dependencies** are valid — A Phase 2 task can depend on a Phase 1 task
+4. **No circular dependencies** — If you find one, you have a decomposition problem. Re-examine the tasks.
+5. **Minimize dependencies** — If a task can be done in parallel with another, don't create an artificial dependency
 
 **Common dependency patterns:**
 
@@ -172,9 +172,9 @@ Config → Feature flag → All gated features
 
 Every task needs acceptance criteria derived from the PRD. Good criteria are:
 
-- **Binary** -- Pass or fail, no ambiguity
-- **Observable** -- Can be verified by running code, checking output, or reading a file
-- **Specific** -- Reference concrete values, behaviors, or states
+- **Binary** — Pass or fail, no ambiguity
+- **Observable** — Can be verified by running code, checking output, or reading a file
+- **Specific** — Reference concrete values, behaviors, or states
 
 ```diff
 - Works correctly
