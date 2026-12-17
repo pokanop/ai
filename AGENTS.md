@@ -89,6 +89,14 @@ No `lint`, `typecheck`, or `format` scripts exist — don't fabricate them. The 
 - `python3 scripts/verify-placeholders.py` — flags image paths referenced in `.md` files that don't exist on disk
 - `python3 scripts/resize-image.py -i <path>` — normalizes image heights (400px landscape / 500px portrait); requires Pillow
 
+**Comparing two builds** (e.g. to prove a dependency bump is output-neutral): `dist/pagefind/index/*.pf_index`, `dist/pagefind/*.pf_meta` and `dist/pagefind/pagefind-entry.json` change on every build of the same commit, so exclude them:
+
+```sh
+diff -rq a/dist b/dist --exclude='*.pf_index' --exclude='*.pf_meta' --exclude='pagefind-entry.json'
+```
+
+Pagefind numbers pages in directory-walk order and bakes those numbers into the chunk files, so the chunks' content-hashed names differ per build even from identical HTML. Pagefind 1.5.2 has no flag for this (the upstream fix, [Pagefind/pagefind#1441](https://github.com/Pagefind/pagefind/pull/1441), is still an open PR). Everything the command above still compares must match — including `dist/pagefind/fragment/`, the per-page search content, which is byte-identical for identical HTML — and so must the chunk count (`ls dist/pagefind/index | wc -l`; 17 today).
+
 TypeScript is `astro/tsconfigs/strict` but there's no standalone typecheck script; errors surface only during `bun run build`.
 
 ## Deployment
