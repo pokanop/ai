@@ -16,6 +16,7 @@ import { readFileSync, writeFileSync, mkdirSync, cpSync, existsSync, readdirSync
 import { join, dirname, basename, relative, resolve } from 'path';
 import { buildSkillsIndex, serializeIndex, INDEX_PATH, INDEX_REL } from './skills-index.mjs';
 import { stripHtmlComments, yamlString, escapeForMdx } from './sanitize.mjs';
+import { findUnresolvedMdxLinks } from './link-guard.mjs';
 
 const ROOT = resolve(dirname(new URL(import.meta.url).pathname), '..');
 const DOCS_OUT = join(ROOT, 'src', 'content', 'docs');
@@ -1696,52 +1697,25 @@ function main() {
   writeFileSync(INDEX_PATH, serializeIndex(skillsIndex), 'utf-8');
   console.log(`📇 sync-docs: wrote ${INDEX_REL} (${skillsIndex.skills.length} skills)`);
 
-  // Build-time guard: fail if any unrewritten relative .md link survived in the
-  // generated MDX. Such a link 404s on the published site. This runs as part of
+  // Build-time guard: fail if any link in the generated MDX would not resolve
+  // on the published site — a target left relative to its source .md file
+  // (the source tree is not published), whatever its extension, unless it is
+  // on the allowlist of forms known to land on a page. This runs as part of
   // `bun run build` (and the CI validate job) so a missing rewrite rule breaks
-  // the build loudly instead of shipping dead links.
-  const brokenLinks = findUnrewrittenMdLinks(DOCS_OUT);
+  // the build loudly instead of shipping dead links. After `astro build`,
+  // check-dist-links.mjs resolves the links in dist/ for real.
+  const brokenLinks = findUnresolvedMdxLinks(DOCS_OUT);
   if (brokenLinks.length > 0) {
-    console.error(`\n❌ sync-docs: ${brokenLinks.length} unrewritten relative .md link(s) in generated MDX:`);
+    console.error(`\n❌ sync-docs: ${brokenLinks.length} link(s) in generated MDX would not resolve on the published site:`);
     for (const b of brokenLinks) {
       console.error(`   ${b.file}:${b.line}  →  ${b.target}`);
     }
-    console.error('\nThese would 404 on the published site. Add a rewrite rule in sync-docs.mjs');
-    console.error('(see rewriteReferenceLinks) or point the link at an absolute https:// URL.');
+    console.error('\nThe source tree is not published, so a link relative to its source .md file 404s.');
+    console.error('Point it at an absolute https:// URL or a /ai/ site path, or add a rewrite rule in');
+    console.error('sync-docs.mjs (rewriteReferenceLinks / rewriteExampleLinks) or sanitize.mjs (escapeForMdx).');
     process.exit(1);
   }
-  console.log('🔗 sync-docs: link check passed — no unrewritten relative .md links.');
-}
-
-// Scan generated MDX for relative links whose target ends in .md — these never
-// resolve on the site (the source .md files are not published). Absolute
-// http(s) links ending in .md (e.g. a GitHub source URL) are allowed. Targets
-// inside fenced code blocks are skipped: they are literal text, not live links.
-function findUnrewrittenMdLinks(dir) {
-  const offenders = [];
-  for (const file of findFiles(dir, /\.mdx$/)) {
-    const lines = readFileSync(file, 'utf-8').split('\n');
-    let inFence = false;
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i];
-      if (/^\s*(```|~~~)/.test(line)) { inFence = !inFence; continue; }
-      if (inFence) continue;
-
-      const targets = [];
-      // Markdown links: ](target) — target runs up to whitespace or ')'
-      for (const m of line.matchAll(/\]\(\s*([^)\s]+)/g)) targets.push(m[1]);
-      // HTML attributes: href="target" / src="target"
-      for (const m of line.matchAll(/\b(?:href|src)\s*=\s*"([^"]+)"/g)) targets.push(m[1]);
-
-      for (const raw of targets) {
-        const path = raw.replace(/[#?].*$/, '');       // drop #fragment / ?query
-        if (!/\.md$/i.test(path)) continue;            // not a .md link
-        if (/^https?:\/\//i.test(raw)) continue;       // external URL is fine
-        offenders.push({ file: relative(DOCS_OUT, file), line: i + 1, target: raw });
-      }
-    }
-  }
-  return offenders;
+  console.log('🔗 sync-docs: link check passed — every link in the generated MDX resolves on the site.');
 }
 
 

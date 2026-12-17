@@ -70,6 +70,8 @@ A new `prompts/images/styles/<slug>.md` file alone is **not enough**. You must a
 
 The site is served from `/ai` (see `astro.config.mjs` `base: '/ai'`). `sync-docs.mjs` rewrites many links automatically, but when authoring new content use absolute `/ai/...` paths for anything you want to land in the generated site (e.g. `/ai/prompts/images/styles/<cat>/<slug>/`, `/ai/skills/docs/<name>/`).
 
+Two guards back this up, both in `scripts/link-guard.mjs`. `bun run sync` fails on any generated link that is not external, an anchor, a `/ai/` path, or on the short allowlist of relative forms known to resolve (today `../<skill>/` from a skill page) — the source tree is not published, so `](LICENSE)` or `](.github/)` left as written would 404. `bun run build` then runs `check-dist-links.mjs` after `astro build`, which resolves every local `href`/`src` in `dist/` against the built files and fails on any that leads nowhere. When one fires, point the link at a `/ai/` path or an absolute URL, or add a rewrite rule (`escapeForMdx` in `sanitize.mjs`, `rewriteReferenceLinks` / `rewriteExampleLinks` in `sync-docs.mjs`).
+
 ## Skills: spec compliance matters
 
 Every skill in `skills/<name>/` must have a `SKILL.md` with YAML frontmatter where:
@@ -84,8 +86,9 @@ See `skills/README.md` for the catalog and the chained workflow (`idea-to-prd �
 
 No `lint`, `typecheck`, or `format` scripts exist — don't fabricate them. The only meaningful verification commands are:
 
-- `bun run test` — `bun:test` unit tests for the escaping helpers in `scripts/sanitize.mjs` (the only tests in the repo; runs in CI)
-- `bun run build` — full sync + Astro build; fails on bad MDX, broken frontmatter, or missing content
+- `bun run test` — `bun:test` unit tests for the escaping helpers in `scripts/sanitize.mjs` and the link guards in `scripts/link-guard.mjs` (the only tests in the repo; runs in CI)
+- `bun run sync` — regenerates the MDX and fails if any link in it would not resolve on the published site (install-free, so CI runs it on every PR)
+- `bun run build` — full sync + Astro build + `check-dist-links.mjs`, which resolves every local link in `dist/`; fails on bad MDX, broken frontmatter, missing content, or a dead link
 - `python3 scripts/verify-placeholders.py` — flags image paths referenced in `.md` files that don't exist on disk
 - `python3 scripts/resize-image.py -i <path>` — normalizes image heights (400px landscape / 500px portrait); requires Pillow
 
