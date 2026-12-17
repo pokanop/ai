@@ -31,8 +31,8 @@ export function stripHtmlComments(text) {
 // resolves on the published site. The site is served from /ai/ and only the
 // generated routes and public/assets/ exist there, so a link left relative to
 // the source file 404s. Each rule below targets one form the source .md files
-// use; a form that slips through is a dead link (see findUnrewrittenMdLinks in
-// sync-docs.mjs for the build-time guard that catches the .md ones).
+// use; a form that slips through is a dead link, and the build-time guard in
+// link-guard.mjs (findUnresolvedMdxLinks) fails the build on any it finds.
 export function escapeForMdx(content) {
   let fixed = content;
   // Self-close <br> tags

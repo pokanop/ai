@@ -7,7 +7,7 @@
     "validate": "bun run scripts/validate-skills.mjs",
     "test": "bun test scripts/",
     "dev": "bun run scripts/sync-docs.mjs && astro dev",
-    "build": "bun run scripts/sync-docs.mjs && astro build",
+    "build": "bun run scripts/sync-docs.mjs && astro build && bun run scripts/check-dist-links.mjs",
     "preview": "astro preview"
   },
   "devDependencies": {
