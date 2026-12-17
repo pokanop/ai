@@ -1,9 +1,10 @@
 #!/usr/bin/env bun
 // Offline markdown link checker: verifies that relative links in source .md
-// files point at files or directories that exist on disk. External URLs,
-// mailto:, anchors, and absolute /ai/ site paths are ignored so CI never
-// depends on the network. Dependency-free (fs/path only), like the other
-// validation scripts.
+// files point at files or directories that exist on disk, and that no file
+// links to an external URL known to be dead (see KNOWN_DEAD_EXTERNAL_LINKS).
+// Other external URLs, mailto:, anchors, and absolute /ai/ site paths are
+// ignored so CI never depends on the network. Dependency-free (fs/path
+// only), like the other validation scripts.
 
 import { readdirSync, statSync, existsSync, readFileSync } from 'node:fs';
 import { join, dirname, resolve, sep } from 'node:path';
@@ -24,10 +25,20 @@ function collectMarkdown(dir, out = []) {
   return out;
 }
 
+// External URLs are not probed, but one kind is dead on arrival and can be
+// caught offline: a link to a repo feature that is switched off 404s for
+// everyone. pokanop/ai does not enable Discussions (POK-921), and README
+// templates often ship a "Join Discussion" footer link, so fail the check
+// here rather than on the live site. Remove an entry once its feature is on.
+const KNOWN_DEAD_EXTERNAL_LINKS = [
+  /^https?:\/\/github\.com\/pokanop\/ai\/discussions(?:[/?#]|$)/i,
+];
+
 const LINK_RE = /\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
 
 let failures = 0;
 for (const file of collectMarkdown(ROOT)) {
+  const rel = file.slice(ROOT.length + sep.length);
   // Strip fenced code blocks and inline code spans so example links inside
   // code aren't treated as real links.
   const text = readFileSync(file, 'utf8')
@@ -35,20 +46,26 @@ for (const file of collectMarkdown(ROOT)) {
     .replace(/`[^`\n]*`/g, '');
   for (const match of text.matchAll(LINK_RE)) {
     let target = match[1];
-    if (/^(https?:|mailto:|#|\/)/i.test(target)) continue;
+    if (/^(https?:|mailto:|#|\/)/i.test(target)) {
+      if (KNOWN_DEAD_EXTERNAL_LINKS.some(re => re.test(target))) {
+        failures++;
+        console.error(`Dead external link in ${rel}: ${match[1]}`);
+      }
+      continue;
+    }
     target = target.split('#')[0];
     if (!target) continue;
     target = decodeURIComponent(target);
     const resolved = resolve(dirname(file), target);
     if (!existsSync(resolved)) {
       failures++;
-      console.error(`Broken link in ${file.slice(ROOT.length + sep.length)}: ${match[1]}`);
+      console.error(`Broken link in ${rel}: ${match[1]}`);
     }
   }
 }
 
 if (failures > 0) {
-  console.error(`\n${failures} broken relative link(s) found.`);
+  console.error(`\n${failures} broken link(s) found.`);
   process.exit(1);
 }
-console.log('All relative markdown links resolve.');
+console.log('All markdown links resolve.');
