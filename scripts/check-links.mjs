@@ -34,38 +34,48 @@ const KNOWN_DEAD_EXTERNAL_LINKS = [
   /^https?:\/\/github\.com\/pokanop\/ai\/discussions(?:[/?#]|$)/i,
 ];
 
+// Exported for check-links.test.mjs. This is the predicate alone; whether a
+// given markdown form reaches it depends on the parser in the main loop below.
+export function isKnownDeadExternalLink(target) {
+  return KNOWN_DEAD_EXTERNAL_LINKS.some(re => re.test(target));
+}
+
 const LINK_RE = /\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
 
-let failures = 0;
-for (const file of collectMarkdown(ROOT)) {
-  const rel = file.slice(ROOT.length + sep.length);
-  // Strip fenced code blocks and inline code spans so example links inside
-  // code aren't treated as real links.
-  const text = readFileSync(file, 'utf8')
-    .replace(/```[\s\S]*?```/g, '')
-    .replace(/`[^`\n]*`/g, '');
-  for (const match of text.matchAll(LINK_RE)) {
-    let target = match[1];
-    if (/^(https?:|mailto:|#|\/)/i.test(target)) {
-      if (KNOWN_DEAD_EXTERNAL_LINKS.some(re => re.test(target))) {
-        failures++;
-        console.error(`Dead external link in ${rel}: ${match[1]}`);
+// `import.meta.main` is Bun's "this file is the entrypoint" flag, so importing
+// the module from a test does not run the scan or touch process.exit.
+if (import.meta.main) {
+  let failures = 0;
+  for (const file of collectMarkdown(ROOT)) {
+    const rel = file.slice(ROOT.length + sep.length);
+    // Strip fenced code blocks and inline code spans so example links inside
+    // code aren't treated as real links.
+    const text = readFileSync(file, 'utf8')
+      .replace(/```[\s\S]*?```/g, '')
+      .replace(/`[^`\n]*`/g, '');
+    for (const match of text.matchAll(LINK_RE)) {
+      let target = match[1];
+      if (/^(https?:|mailto:|#|\/)/i.test(target)) {
+        if (isKnownDeadExternalLink(target)) {
+          failures++;
+          console.error(`Dead external link in ${rel}: ${match[1]}`);
+        }
+        continue;
       }
-      continue;
-    }
-    target = target.split('#')[0];
-    if (!target) continue;
-    target = decodeURIComponent(target);
-    const resolved = resolve(dirname(file), target);
-    if (!existsSync(resolved)) {
-      failures++;
-      console.error(`Broken link in ${rel}: ${match[1]}`);
+      target = target.split('#')[0];
+      if (!target) continue;
+      target = decodeURIComponent(target);
+      const resolved = resolve(dirname(file), target);
+      if (!existsSync(resolved)) {
+        failures++;
+        console.error(`Broken link in ${rel}: ${match[1]}`);
+      }
     }
   }
-}
 
-if (failures > 0) {
-  console.error(`\n${failures} broken link(s) found.`);
-  process.exit(1);
+  if (failures > 0) {
+    console.error(`\n${failures} broken link(s) found.`);
+    process.exit(1);
+  }
+  console.log('All markdown links resolve.');
 }
-console.log('All markdown links resolve.');
