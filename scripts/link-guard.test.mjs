@@ -22,6 +22,7 @@ describe('classifyLinkTarget', () => {
     ['https://github.com/pokanop/ai/blob/main/LICENSE', 'absolute'],
     ['http://example.org/x.md', 'absolute'],
     ['mailto:hi@pokanop.com', 'absolute'],
+    ['//cdn.example.org/x.svg', 'absolute'],
     ['#tips', 'anchor'],
     ['#', 'anchor'],
     ['/ai/skills/docs/refactor/', 'internal'],
@@ -94,6 +95,21 @@ describe('findUnresolvedMdxLinks', () => {
     expect(withTree(files, root => findUnresolvedMdxLinks(root))).toEqual([]);
   });
 
+  test('classifies the stripped path, so a site path with an anchor or query is still a site path', () => {
+    const files = { 'index.mdx': '[a](/ai#top) [b](/ai?from=nav) [c](/ai/#top) [d](#top) [e](#)' };
+    expect(withTree(files, root => findUnresolvedMdxLinks(root))).toEqual([]);
+  });
+
+  test('skips inline code spans: a link shown as an example in backticks is not a live one', () => {
+    const files = { 'skills/docs/a.mdx': 'Write `[x](NOTICE)` to link, and `<img src="LICENSE">` for images.' };
+    expect(withTree(files, root => findUnresolvedMdxLinks(root))).toEqual([]);
+    const mixed = { 'skills/docs/a.mdx': 'Write `[x](NOTICE)` to link. See also [LICENSE](LICENSE). <img src="MAINTAINERS">' };
+    expect(withTree(mixed, root => findUnresolvedMdxLinks(root))).toEqual([
+      { file: 'skills/docs/a.mdx', line: 1, target: 'LICENSE' },
+      { file: 'skills/docs/a.mdx', line: 1, target: 'MAINTAINERS' },
+    ]);
+  });
+
   test('skips fenced code blocks: a target there is literal text, not a live link', () => {
     const files = { 'skills/docs/a.mdx': '```text\nsee [NOTICE](NOTICE)\n```\n\n~~~\n[also](LICENSE)\n~~~\n\n[real](NOTICE)' };
     const offenders = withTree(files, root => findUnresolvedMdxLinks(root));
@@ -137,6 +153,17 @@ describe('findUnresolvedHtmlLinks', () => {
     ]);
   });
 
+  test('rejects a host-root path outside /ai/ even when a file of that name exists under dist/', () => {
+    // The base forgotten: /favicon.png and /skills/docs/refactor/ both exist
+    // under dist/, but live they are https://pokanop.github.io/favicon.png
+    // and …/skills/docs/refactor/ — off the site, which lives under /ai/.
+    const broken = { ...DIST, 'skills/index.html': '<a href="/favicon.png">icon</a> <a href="/skills/docs/refactor/">skill</a> <a href="/ai/favicon.png">ok</a>' };
+    expect(withTree(broken, root => findUnresolvedHtmlLinks(root))).toEqual([
+      { file: 'skills/index.html', target: '/favicon.png' },
+      { file: 'skills/index.html', target: '/skills/docs/refactor/' },
+    ]);
+  });
+
   test('reports a target repeated on a page once', () => {
     const broken = { ...DIST, 'index.html': '<a href="LICENSE">one</a> <a href="LICENSE">two</a> <a href="NOTICE">x</a>' };
     expect(withTree(broken, root => findUnresolvedHtmlLinks(root))).toEqual([
@@ -150,9 +177,20 @@ describe('findUnresolvedHtmlLinks', () => {
     expect(withTree({ ...DIST, 'index.html': html }, root => findUnresolvedHtmlLinks(root))).toEqual([]);
   });
 
-  test('does not follow ../ above the site root', () => {
-    expect(withTree({ ...DIST, 'index.html': '<a href="../skills/docs/refactor/">x</a>' }, root => findUnresolvedHtmlLinks(root)))
-      .toEqual([{ file: 'index.html', target: '../skills/docs/refactor/' }]);
+  test('does not follow ../ out of dist/, even where a file of that name sits beside it', () => {
+    // dist/ nested in a root that holds package.json, as the real checkout does:
+    // from dist/index.html, ../package.json resolves to it, and /ai/../package.json
+    // normalises to the same place. Live, both are https://pokanop.github.io/package.json.
+    const under = (prefix, files) => Object.fromEntries(Object.entries(files).map(([p, c]) => [`${prefix}/${p}`, c]));
+    const files = {
+      ...under('dist', DIST),
+      'dist/index.html': `${DIST['index.html']} <a href="../package.json">up</a> <a href="/ai/../package.json">up too</a>`,
+      'package.json': '{}',
+    };
+    expect(withTree(files, root => findUnresolvedHtmlLinks(join(root, 'dist')))).toEqual([
+      { file: 'index.html', target: '../package.json' },
+      { file: 'index.html', target: '/ai/../package.json' },
+    ]);
   });
 
   test('accepts a route with or without its trailing slash, as GitHub Pages serves both', () => {

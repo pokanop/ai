@@ -33,7 +33,8 @@ import { join, dirname, relative, resolve, sep } from 'path';
 export const SITE_BASE = '/ai';
 
 // What a link target is, by form alone:
-//   absolute  has a scheme (https:, mailto:, data:, …) — never this site's path
+//   absolute  has a scheme (https:, mailto:, data:, …) or is protocol-relative
+//             (//host/…) — never this site's path
 //   anchor    starts with # — stays on the page
 //   internal  a /ai/ site path — on-site by construction
 //   relative  anything else. Resolved against the page URL (or the host root
@@ -42,6 +43,7 @@ export const SITE_BASE = '/ai';
 //             /root paths outside /ai/, which leave the site on GitHub Pages.
 export function classifyLinkTarget(raw) {
   if (/^[a-z][a-z0-9+.-]*:/i.test(raw)) return 'absolute';
+  if (raw.startsWith('//')) return 'absolute';
   if (raw.startsWith('#')) return 'anchor';
   if (raw === SITE_BASE || raw.startsWith(`${SITE_BASE}/`)) return 'internal';
   return 'relative';
@@ -77,8 +79,8 @@ const byPage = (a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : (a.line ?
 // Scan generated MDX for link targets that would not resolve on the published
 // site: anything relative that no rewrite rule turned into a /ai/ path or an
 // absolute URL, unless it is on the allowlist above. Returns { file, line,
-// target } per offender. Targets inside fenced code blocks are skipped: they
-// are literal text, not live links.
+// target } per offender. Targets inside fenced code blocks and inline code
+// spans are skipped: they are literal text, not live links.
 export function findUnresolvedMdxLinks(docsDir) {
   const offenders = [];
   for (const file of findFiles(docsDir, /\.mdx$/)) {
@@ -89,12 +91,15 @@ export function findUnresolvedMdxLinks(docsDir) {
       const line = lines[i];
       if (/^\s*(```|~~~)/.test(line)) { inFence = !inFence; continue; }
       if (inFence) continue;
+      // Inline code spans are literal text too: an example link shown in
+      // backticks is not a live one.
+      const prose = line.replace(/`[^`]*`/g, '');
 
       const targets = [];
       // Markdown links and images: ](target) — target runs up to whitespace or ')'
-      for (const m of line.matchAll(/\]\(\s*([^)\s]+)/g)) targets.push(m[1]);
+      for (const m of prose.matchAll(/\]\(\s*([^)\s]+)/g)) targets.push(m[1]);
       // HTML attributes: href="target" / src="target"
-      for (const m of line.matchAll(/\b(?:href|src)\s*=\s*"([^"]+)"/g)) targets.push(m[1]);
+      for (const m of prose.matchAll(/\b(?:href|src)\s*=\s*"([^"]+)"/g)) targets.push(m[1]);
 
       for (const raw of targets) {
         if (resolvesByForm(raw, page)) continue;
@@ -106,8 +111,11 @@ export function findUnresolvedMdxLinks(docsDir) {
 }
 
 function resolvesByForm(raw, page) {
-  if (classifyLinkTarget(raw) !== 'relative') return true;
   const path = raw.replace(/[#?].*$/, '');            // drop #fragment / ?query
+  // Classify the stripped path so a site path carrying an anchor or query
+  // (/ai#top, /ai?from=nav) is still a site path, as resolveInDist sees it;
+  // a bare anchor is kept as is, since stripping would leave nothing.
+  if (raw.startsWith('#') || classifyLinkTarget(path) !== 'relative') return true;
   return KNOWN_RESOLVING_RELATIVE_LINKS.some(e => e.page.test(page) && e.target.test(path));
 }
 
@@ -117,9 +125,14 @@ function resolvesByForm(raw, page) {
 // { file, target } per distinct offender on a page (file is relative to
 // distDir). Throws when distDir holds no HTML: an empty dist/ would otherwise
 // pass vacuously.
+//
+// Boundary: this reads double-quoted href/src only. Astro and the page
+// components emit nothing else — no srcset, single-quoted attributes or
+// url() — so none is parsed; extend the regex here if that ever changes.
 export function findUnresolvedHtmlLinks(distDir) {
-  const pages = findFiles(distDir, /\.html$/);
-  if (pages.length === 0) throw new Error(`no .html files under ${distDir} — did astro build run?`);
+  const root = resolve(distDir);                     // no trailing slash, so the containment check in resolveInDist is exact
+  const pages = findFiles(root, /\.html$/);
+  if (pages.length === 0) throw new Error(`no .html files under ${root} — did astro build run?`);
   const offenders = [];
   for (const page of pages) {
     const seen = new Set();
@@ -130,23 +143,28 @@ export function findUnresolvedHtmlLinks(distDir) {
       const key = `${page}\u0000${target}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      if (resolveInDist(distDir, page, target)) continue;
-      offenders.push({ file: toPosix(relative(distDir, page)), target });
+      if (resolveInDist(root, page, target)) continue;
+      offenders.push({ file: toPosix(relative(root, page)), target });
     }
   }
   return offenders.sort(byPage);
 }
 
-// The built file a local link target leads to, or null if there is none.
+// The built file a local link target leads to, or null if it leads off the
+// site or to nothing.
 function resolveInDist(distDir, page, raw) {
   let path = raw.replace(/[?#].*$/, '');              // drop #fragment / ?query
   try { path = decodeURIComponent(path); } catch { /* not valid percent-encoding; check it as written */ }
-  // A path under /ai/ maps onto dist/ with the base stripped; anything else
-  // that starts with / is a host-root path outside the site. A path with no
-  // leading / is relative to the page's directory.
-  const abs = path.startsWith('/')
-    ? join(distDir, classifyLinkTarget(path) === 'internal' ? path.slice(SITE_BASE.length) : path)
-    : resolve(dirname(page), path);
+  // A host-root path is on the site only under /ai/ (the base). Anything else
+  // from the root — /favicon.png with the base forgotten — lives beside it,
+  // whatever file of that name happens to exist under dist/.
+  if (path.startsWith('/') && classifyLinkTarget(path) !== 'internal') return null;
+  // Under /ai/ the base is stripped to map onto dist/; with no leading / the
+  // path is relative to the page's directory.
+  const abs = path.startsWith('/') ? join(distDir, path.slice(SITE_BASE.length)) : resolve(dirname(page), path);
+  // ../ from the root page, or a /ai/../ that join normalises away, climbs
+  // out of dist/ to sit beside the built site, not in it.
+  if (abs !== distDir && !abs.startsWith(distDir + sep)) return null;
   // Directory routes: /foo/ is served from foo/index.html. A path without a
   // trailing slash may be a file (/favicon.png) or a route GitHub Pages
   // redirects (/foo -> /foo/), so accept either.
