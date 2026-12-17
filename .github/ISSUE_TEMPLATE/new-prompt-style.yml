@@ -35,7 +35,7 @@ body:
     id: sample
     attributes:
       label: Sample prompt and tested platforms
-      description: The exact prompt text and the model(s)/tool(s) it was tested with (Midjourney, DALL-E 3, Stable Diffusion, …).
+      description: The exact prompt text and the model(s)/tool(s) it was tested with (Nano Banana 2, ChatGPT, Midjourney, Stable Diffusion, …).
     validations:
       required: true
   - type: checkboxes
