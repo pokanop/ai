@@ -19,7 +19,6 @@
     "typescript": "^6.0.3"
   },
   "dependencies": {
-    "@astrojs/markdown-remark": "^7.3.0",
     "@astrojs/react": "^7.1.9",
     "@astrojs/starlight": "^0.43.2",
     "@fontsource-variable/atkinson-hyperlegible-mono": "^5.3.1",

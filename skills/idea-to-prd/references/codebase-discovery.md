@@ -6,9 +6,9 @@ Before writing a PRD, understand the project's existing conventions. This checkl
 
 When time or context is limited, cover at least these three items:
 
-1. **Package manager / build system** -- Detect the lockfile and use the correct commands everywhere
-2. **Existing test and lint commands** -- These become mandatory quality gates
-3. **Framework and language** -- Determines what conventions to recommend
+1. **Package manager / build system** — Detect the lockfile and use the correct commands everywhere
+2. **Existing test and lint commands** — These become mandatory quality gates
+3. **Framework and language** — Determines what conventions to recommend
 
 If you can do nothing else, get these three right. The full checklist below provides deeper context.
 
@@ -43,7 +43,7 @@ All PRD commands must use the detected package manager. Never mix managers.
 
 ### 2. Existing Scripts and Commands
 
-**JavaScript/TypeScript** -- Check `package.json` scripts for:
+**JavaScript/TypeScript** — Check `package.json` scripts for:
 
 - `build` - Build command and output
 - `dev` - Development server
@@ -53,22 +53,22 @@ All PRD commands must use the detected package manager. Never mix managers.
 - `check` or `typecheck` - Type checking
 - `start` - Production start
 
-**Python** -- Check `Makefile`, `pyproject.toml [tool.scripts]`, `tox.ini`, or `noxfile.py` for:
+**Python** — Check `Makefile`, `pyproject.toml [tool.scripts]`, `tox.ini`, or `noxfile.py` for:
 
 - Test commands (`pytest`, `unittest`)
 - Linting (`ruff`, `flake8`, `pylint`)
 - Formatting (`black`, `ruff format`)
 - Type checking (`mypy`, `pyright`)
 
-**Rust** -- Check `Cargo.toml` and `Makefile` for:
+**Rust** — Check `Cargo.toml` and `Makefile` for:
 
 - `cargo build`, `cargo test`, `cargo clippy`, `cargo fmt`
 
-**Go** -- Check `Makefile` or scripts for:
+**Go** — Check `Makefile` or scripts for:
 
 - `go build`, `go test`, `go vet`, `golangci-lint`
 
-**Quality gates are additive.** Every command discovered above becomes a required quality gate. Do not pick a subset -- if the project has `build`, `test`, `lint`, `format`, and `check` commands, all five must pass. List each one explicitly in the PRD's quality gates section with its exact command.
+**Quality gates are additive.** Every command discovered above becomes a required quality gate. Do not pick a subset — if the project has `build`, `test`, `lint`, `format`, and `check` commands, all five must pass. List each one explicitly in the PRD's quality gates section with its exact command.
 
 **Detect the project's actual gate commands first** (from the package manager / build system above and the project's scripts); the commands below are examples to adapt, not defaults to copy. For a JS/TS project the placeholder `<package-manager>` is `bun`, `npm`, `pnpm`, or `yarn`:
 
@@ -169,6 +169,6 @@ Reference findings directly in the PRD:
 - **Testing Strategy**: "Run existing `[test command]` suite; add tests following `[detected pattern]`"
 - **Quality Gates**: "All existing CI checks must pass: `[list detected commands]`"
 - **File Organization**: "Follow existing convention: `[detected pattern]`"
-- **New Dependencies**: Justify against what already exists -- prefer extending current tools
+- **New Dependencies**: Justify against what already exists — prefer extending current tools
 
 If the project has no existing code (greenfield), note this and recommend conventions based on the chosen stack rather than discovered ones.

@@ -94,7 +94,7 @@ Before finalizing, verify:
 - [ ] Alternatives were considered and documented
 - [ ] New dependencies are justified against existing stack
 - [ ] Testing strategy covers unit, integration, and e2e levels
-- [ ] Existing quality gates are **all** included additively (check, format, lint, test, build -- every available script)
+- [ ] Existing quality gates are **all** included additively (check, format, lint, test, build — every available script)
 - [ ] Risks have concrete mitigations, not just acknowledgment
 - [ ] Open questions list who needs to answer them
 - [ ] Implementation phases are independently deployable
