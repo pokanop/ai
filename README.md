@@ -295,7 +295,7 @@ Made with care for the AI community
 
 **Star this repo if you find it useful!**
 
-[Report Bug](https://github.com/pokanop/ai/issues) · [Request Feature](https://github.com/pokanop/ai/issues) · [Join Discussion](https://github.com/pokanop/ai/discussions)
+[Report Bug](https://github.com/pokanop/ai/issues) · [Request Feature](https://github.com/pokanop/ai/issues)
 
 *Building the future of AI, one prompt at a time*
 
